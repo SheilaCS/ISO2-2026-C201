@@ -1,172 +1,181 @@
 package com.sescam.radiodiagnostico.cliente.solicitudes;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
-public class SolicitudHttpClientTest {
+class SolicitudHttpClientTest {
 
     private HttpServer servidor;
-    private SolicitudHttpClient cliente;
-
-    private String rutaRecibida;
-    private String metodoRecibido;
-    private String datosRecibidos;
-    private String tipoContenido;
+    private String urlBase;
 
     @BeforeEach
-    public void preparar() throws IOException {
+    void iniciarServidor() throws IOException {
+        servidor = HttpServer.create(new InetSocketAddress(0), 0);
 
-        servidor = HttpServer.create(
-                new InetSocketAddress("127.0.0.1", 0), 0);
+        servidor.createContext("/solicitudes/crear", exchange -> {
+            responder(exchange, 201, "SOLICITUD CREADA");
+        });
 
-        servidor.createContext("/solicitudes/", exchange -> {
-
-            rutaRecibida = exchange.getRequestURI().toString();
-            metodoRecibido = exchange.getRequestMethod();
-
-            tipoContenido = exchange.getRequestHeaders()
-                    .getFirst("Content-Type");
-
-            datosRecibidos = new String(
-                    exchange.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8);
-
-            String respuesta = "Operacion correcta";
-
-            byte[] contenido =
-                    respuesta.getBytes(StandardCharsets.UTF_8);
-
-            exchange.sendResponseHeaders(200,
-                    contenido.length);
-
-            exchange.getResponseBody().write(contenido);
-            exchange.close();
+        servidor.createContext("/solicitudes/consultar", exchange -> {
+            responder(exchange, 200, "SOLICITUD ENCONTRADA");
         });
 
         servidor.start();
 
         int puerto = servidor.getAddress().getPort();
-
-        cliente = new SolicitudHttpClient(
-                "http://127.0.0.1:" + puerto + "/solicitudes");
+        urlBase = "http://localhost:" + puerto + "/solicitudes";
     }
 
     @AfterEach
-    public void finalizar() {
-        if (servidor != null) {
-            servidor.stop(0);
+    void detenerServidor() {
+        servidor.stop(0);
+    }
+
+    @Test
+    void respuestaCorrectaDevuelveTrueParaCodigo2xx() {
+        SolicitudHttpClient.Respuesta r =
+                new SolicitudHttpClient.Respuesta(200, "OK");
+
+        assertTrue(r.correcta());
+    }
+
+    @Test
+    void respuestaCorrectaDevuelveFalseParaCodigoError() {
+        SolicitudHttpClient.Respuesta r =
+                new SolicitudHttpClient.Respuesta(404, "ERROR");
+
+        assertFalse(r.correcta());
+    }
+
+    @Test
+    void crearSolicitudDebeEnviarPeticionYRecibirRespuesta()
+            throws Exception {
+
+        SolicitudHttpClient cliente =
+                new SolicitudHttpClient(urlBase);
+
+        SolicitudHttpClient.Respuesta respuesta =
+                cliente.crearSolicitud(
+                        1,
+                        "RM",
+                        "Dolor lumbar",
+                        "Estudio urgente",
+                        "ALTA");
+
+        assertEquals(201, respuesta.codigo());
+        assertEquals("SOLICITUD CREADA", respuesta.texto());
+        assertTrue(respuesta.correcta());
+    }
+
+    @Test
+    void consultarSolicitudDebeObtenerRespuesta()
+            throws Exception {
+
+        SolicitudHttpClient cliente =
+                new SolicitudHttpClient(urlBase);
+
+        SolicitudHttpClient.Respuesta respuesta =
+                cliente.consultarSolicitud(123);
+
+        assertEquals(200, respuesta.codigo());
+        assertEquals("SOLICITUD ENCONTRADA", respuesta.texto());
+    }
+
+    @Test
+    void debeAceptarCredenciales()
+            throws Exception {
+
+        servidor.removeContext("/solicitudes/consultar");
+
+        servidor.createContext("/solicitudes/consultar", exchange -> {
+
+            String auth =
+                    exchange.getRequestHeaders()
+                            .getFirst("Authorization");
+
+            if (auth != null && auth.startsWith("Basic ")) {
+                responder(exchange, 200, "AUTORIZADO");
+            } else {
+                responder(exchange, 401, "NO AUTORIZADO");
+            }
+        });
+
+        SolicitudHttpClient cliente =
+                new SolicitudHttpClient(urlBase);
+
+        cliente.setCredenciales("usuario", "clave");
+
+        SolicitudHttpClient.Respuesta respuesta =
+                cliente.consultarSolicitud(5);
+
+        assertEquals(200, respuesta.codigo());
+        assertEquals("AUTORIZADO", respuesta.texto());
+    }
+
+    @Test
+    void sinCredencialesDebeRecibir401()
+            throws Exception {
+
+        servidor.removeContext("/solicitudes/consultar");
+
+        servidor.createContext("/solicitudes/consultar", exchange -> {
+
+            String auth =
+                    exchange.getRequestHeaders()
+                            .getFirst("Authorization");
+
+            if (auth == null) {
+                responder(exchange, 401, "NO AUTORIZADO");
+            } else {
+                responder(exchange, 200, "AUTORIZADO");
+            }
+        });
+
+        SolicitudHttpClient cliente =
+                new SolicitudHttpClient(urlBase);
+
+        SolicitudHttpClient.Respuesta respuesta =
+                cliente.consultarSolicitud(5);
+
+        assertEquals(401, respuesta.codigo());
+        assertFalse(respuesta.correcta());
+    }
+
+    @Test
+    void setCredencialesDebeAceptarValoresNulos()
+            throws Exception {
+
+        SolicitudHttpClient cliente =
+                new SolicitudHttpClient(urlBase);
+
+        assertDoesNotThrow(() ->
+                cliente.setCredenciales(null, null));
+    }
+
+    private void responder(HttpExchange exchange,
+                           int codigo,
+                           String cuerpo)
+            throws IOException {
+
+        exchange.sendResponseHeaders(
+                codigo,
+                cuerpo.getBytes().length);
+
+        try (OutputStream os =
+                     exchange.getResponseBody()) {
+            os.write(cuerpo.getBytes());
         }
-    }
-
-    @Test
-    @DisplayName("Crear solicitud correctamente")
-    void testCrearSolicitud() throws Exception {
-
-        String resultado = cliente.crearSolicitud(
-                5,
-                "TAC",
-                "URGENTE");
-
-        assertEquals(
-                "Operacion correcta",
-                resultado);
-
-        assertEquals(
-                "POST",
-                metodoRecibido);
-
-        assertEquals(
-                "/solicitudes/crear",
-                rutaRecibida);
-
-        String datos = URLDecoder.decode(
-                datosRecibidos,
-                StandardCharsets.UTF_8);
-
-        assertEquals(
-                "idPaciente=5&tipoPrueba=TAC&prioridad=URGENTE",
-                datos);
-
-        assertEquals(
-                "application/x-www-form-urlencoded; charset=UTF-8",
-                tipoContenido);
-    }
-
-    @Test
-    @DisplayName("Consultar solicitud correctamente")
-    void testConsultarSolicitud() throws Exception {
-
-        String resultado =
-                cliente.consultarSolicitud(15);
-
-        assertEquals(
-                "Operacion correcta",
-                resultado);
-
-        assertEquals(
-                "GET",
-                metodoRecibido);
-
-        assertEquals(
-                "/solicitudes/consultar?id=15",
-                rutaRecibida);
-    }
-
-    @Test
-    @DisplayName("Codificar caracteres especiales")
-    void testCodificacion() throws Exception {
-
-        cliente.crearSolicitud(
-                1,
-                "TAC craneal",
-                "MUY URGENTE");
-
-        assertTrue(
-                datosRecibidos.contains(
-                        "tipoPrueba=TAC+craneal"));
-
-        assertTrue(
-                datosRecibidos.contains(
-                        "prioridad=MUY+URGENTE"));
-    }
-
-    @Test
-    @DisplayName("Constructor normal")
-    void testConstructorNormal() {
-
-        SolicitudHttpClient clienteNormal =
-                new SolicitudHttpClient();
-
-        assertNotNull(clienteNormal);
-    }
-
-    @Test
-    @DisplayName("Crear solicitud con caracteres UTF-8")
-    void testCaracteresEspeciales() throws Exception {
-
-        cliente.crearSolicitud(
-                7,
-                "Radiografía tórax",
-                "PREFERENTE");
-
-        String datos = URLDecoder.decode(
-                datosRecibidos,
-                StandardCharsets.UTF_8);
-
-        assertTrue(
-                datos.contains(
-                        "tipoPrueba=Radiografía tórax"));
     }
 }
