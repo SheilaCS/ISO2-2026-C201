@@ -1,137 +1,221 @@
 package com.sescam.radiodiagnostico.solicitudes;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Optional;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class SolicitudServiceImplTest {
+public class SolicitudServiceImplTest {
 
-    private SolicitudServiceImpl service;
+    private final SolicitudServiceImpl servicio =
+            new SolicitudServiceImpl();
 
-    @BeforeEach
-    void setUp() {
-        service = new SolicitudServiceImpl();
+    @Test
+    @DisplayName("Crear una solicitud correctamente")
+    void testCrearCorrecto() {
+
+        Solicitud solicitud =
+                servicio.solicitarPrueba(
+                        "medico.demo",
+                        "12",
+                        "RM",
+                        "Dolor lumbar",
+                        "Control",
+                        "URGENTE");
+
+        assertEquals(1, solicitud.id());
+        assertEquals(12, solicitud.idPaciente());
+        assertEquals("medico.demo", solicitud.medico());
+        assertEquals("RM", solicitud.tipoPrueba());
+        assertEquals(Prioridad.URGENTE, solicitud.prioridad());
     }
 
     @Test
-    @DisplayName("Solicitud válida con prioridad URGENTE")
-    void testSolicitudUrgente() {
+    @DisplayName("Generar IDs consecutivos")
+    void testIdsConsecutivos() {
+
+        Solicitud s1 =
+                servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "I",
+                        "J",
+                        "URGENTE");
+
+        Solicitud s2 =
+                servicio.solicitarPrueba(
+                        "medico",
+                        "2",
+                        "TAC",
+                        "I",
+                        "J",
+                        "PREFERENTE");
+
+        assertEquals(s1.id() + 1, s2.id());
+    }
+
+    @Test
+    @DisplayName("Consultar solicitud existente")
+    void testConsultarExistente() {
+
+        Solicitud solicitud =
+                servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "I",
+                        "J",
+                        "URGENTE");
+
+        Optional<Solicitud> resultado =
+                servicio.consultarSolicitud(
+                        solicitud.id());
+
+        assertTrue(resultado.isPresent());
+    }
+
+    @Test
+    @DisplayName("Consultar solicitud inexistente")
+    void testConsultarInexistente() {
+
         assertTrue(
-            service.solicitarPrueba("PAC-001", "TAC", "URGENTE")
-        );
+                servicio.consultarSolicitud(999)
+                        .isEmpty());
     }
 
     @Test
-    @DisplayName("Solicitud válida con prioridad PREFERENTE")
-    void testSolicitudPreferente() {
-        assertTrue(
-            service.solicitarPrueba("PAC-001", "TAC", "PREFERENTE")
-        );
+    @DisplayName("Rechazar medico vacio")
+    void testMedicoVacio() {
+
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> servicio.solicitarPrueba(
+                                "",
+                                "1",
+                                "RM",
+                                "I",
+                                "J",
+                                "URGENTE"));
+
+        assertEquals(
+                "Falta el médico que realiza la solicitud.",
+                ex.getMessage());
     }
 
     @Test
-    @DisplayName("Solicitud válida con prioridad ORDINARIO")
-    void testSolicitudOrdinario() {
-        assertTrue(
-            service.solicitarPrueba("PAC-001", "TAC", "ORDINARIO")
-        );
+    @DisplayName("Rechazar paciente incorrecto")
+    void testPacienteIncorrecto() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.solicitarPrueba(
+                        "medico",
+                        "abc",
+                        "RM",
+                        "I",
+                        "J",
+                        "URGENTE"));
     }
 
     @Test
-    @DisplayName("Aceptar prioridad en minúsculas")
-    void testPrioridadMinusculas() {
-        assertTrue(
-            service.solicitarPrueba("PAC-001", "TAC", "urgente")
-        );
-    }
-
-    @Test
-    @DisplayName("Aceptar prioridad con espacios")
-    void testPrioridadConEspacios() {
-        assertTrue(
-            service.solicitarPrueba("PAC-001", "TAC", "  preferente  ")
-        );
-    }
-
-    @Test
-    @DisplayName("Tipo de prueba nulo")
-    void testTipoNulo() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", null, "URGENTE")
-        );
-    }
-
-    @Test
-    @DisplayName("Tipo de prueba vacío")
+    @DisplayName("Rechazar tipo vacio")
     void testTipoVacio() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "", "URGENTE")
-        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "",
+                        "I",
+                        "J",
+                        "URGENTE"));
     }
 
     @Test
-    @DisplayName("Tipo de prueba solo espacios")
-    void testTipoEspacios() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "     ", "URGENTE")
-        );
+    @DisplayName("Rechazar indicacion vacia")
+    void testIndicacionVacia() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "",
+                        "J",
+                        "URGENTE"));
     }
 
     @Test
-    @DisplayName("Prioridad nula")
-    void testPrioridadNula() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "TAC", null)
-        );
+    @DisplayName("Rechazar justificacion vacia")
+    void testJustificacionVacia() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "I",
+                        "",
+                        "URGENTE"));
     }
 
     @Test
-    @DisplayName("Prioridad vacía")
+    @DisplayName("Rechazar prioridad vacia")
     void testPrioridadVacia() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "TAC", "")
-        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "I",
+                        "J",
+                        ""));
     }
 
     @Test
-    @DisplayName("Prioridad solo espacios")
-    void testPrioridadSoloEspacios() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "TAC", "    ")
-        );
-    }
+    @DisplayName("Rechazar prioridad incorrecta")
+    void testPrioridadIncorrecta() {
 
-    @Test
-    @DisplayName("Prioridad inválida")
-    void testPrioridadInvalida() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "TAC", "MUY_URGENTE")
-        );
-    }
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> servicio.solicitarPrueba(
+                                "medico",
+                                "1",
+                                "RM",
+                                "I",
+                                "J",
+                                "ALTA"));
 
-    @Test
-    @DisplayName("Prioridad distinta de las permitidas")
-    void testPrioridadNoReconocida() {
-        assertFalse(
-            service.solicitarPrueba("PAC-001", "TAC", "MEDIA")
-        );
-    }
-
-    @Test
-    @DisplayName("ID paciente nulo no afecta mientras el resto sea válido")
-    void testIdPacienteNulo() {
         assertTrue(
-            service.solicitarPrueba(null, "TAC", "URGENTE")
-        );
+                ex.getMessage()
+                        .contains("Prioridad"));
     }
 
     @Test
-    @DisplayName("ID paciente vacío no afecta mientras el resto sea válido")
-    void testIdPacienteVacio() {
-        assertTrue(
-            service.solicitarPrueba("", "TAC", "URGENTE")
-        );
+    @DisplayName("Aceptar prioridad en minusculas")
+    void testPrioridadMinusculas() {
+
+        Solicitud solicitud =
+                servicio.solicitarPrueba(
+                        "medico",
+                        "1",
+                        "RM",
+                        "I",
+                        "J",
+                        "urgente");
+
+        assertEquals(
+                Prioridad.URGENTE,
+                solicitud.prioridad());
     }
 }

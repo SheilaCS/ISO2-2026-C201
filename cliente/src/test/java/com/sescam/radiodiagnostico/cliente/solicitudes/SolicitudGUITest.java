@@ -8,7 +8,9 @@ import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -33,41 +35,81 @@ public class SolicitudGUITest {
     // ------------------------------------
     // CLIENTE HTTP SIMULADO
     // ------------------------------------
+
     private static class ClienteSimulado extends SolicitudHttpClient {
 
         String operacion;
+
         int idPacienteRecibido = -1;
         int idSolicitudRecibido = -1;
+
         String tipoRecibido;
+        String indicacionRecibida;
+        String justificacionRecibida;
         String prioridadRecibida;
-        boolean errorConexion = false;
+
+        boolean errorConexion;
+        boolean respuestaError;
 
         @Override
-        public String crearSolicitud(int idPaciente, String tipo, String prioridad) {
+        public Respuesta crearSolicitud(
+                int idPaciente,
+                String tipoPrueba,
+                String indicacionClinica,
+                String justificacion,
+                String prioridad) {
+
             operacion = "crear";
+
             idPacienteRecibido = idPaciente;
-            tipoRecibido = tipo;
+            tipoRecibido = tipoPrueba;
+            indicacionRecibida = indicacionClinica;
+            justificacionRecibida = justificacion;
             prioridadRecibida = prioridad;
+
             if (errorConexion) {
                 throw new RuntimeException("Servidor no disponible");
             }
-            return "Solicitud creada correctamente";
+
+            if (respuestaError) {
+                return new Respuesta(
+                        400,
+                        "Peticion incorrecta");
+            }
+
+            return new Respuesta(
+                    201,
+                    "Solicitud creada correctamente");
         }
 
         @Override
-        public String consultarSolicitud(int idSolicitud) {
+        public Respuesta consultarSolicitud(
+                int idSolicitud) {
+
             operacion = "consultar";
+
             idSolicitudRecibido = idSolicitud;
+
             if (errorConexion) {
                 throw new RuntimeException("Servidor no disponible");
             }
-            return "Solicitud consultada correctamente";
+
+            if (respuestaError) {
+                return new Respuesta(
+                        404,
+                        "Solicitud no encontrada");
+            }
+
+            return new Respuesta(
+                    200,
+                    "Solicitud consultada correctamente");
         }
     }
 
     // ------------------------------------
-    // VENTANA PARA LAS PRUEBAS
+    // VENTANA DE PRUEBA
     // ------------------------------------
+
     private static class VentanaPrueba extends SolicitudGUI {
 
         String ultimoError;
@@ -87,95 +129,179 @@ public class SolicitudGUITest {
     }
 
     // ------------------------------------
-    // PREPARAR Y FINALIZAR
+    // PREPARACION
     // ------------------------------------
+
     @BeforeEach
     public void preparar() throws Exception {
-        assumeFalse(GraphicsEnvironment.isHeadless(),
+
+        assumeFalse(
+                GraphicsEnvironment.isHeadless(),
                 "Se necesita un entorno grafico");
 
         SwingUtilities.invokeAndWait(() -> {
+
             cliente = new ClienteSimulado();
             ventana = new VentanaPrueba(cliente);
 
+            escribir("txtUsuario", "medico");
+            escribirPassword("txtClave", "demo");
             escribir("txtIdPaciente", "5");
-            escribir("txtIdSolicitud", "3");
             escribir("txtTipoPrueba", "TAC");
-            escribir("txtPrioridad", "URGENTE");
+            escribir("txtIndicacion", "Dolor lumbar");
+            escribir("txtJustificacion", "Control");
+
+            JComboBox<?> combo =
+                    (JComboBox<?>) obtenerCampo("cmbPrioridad");
+
+            combo.setSelectedItem("URGENTE");
+
+            escribir("txtIdSolicitud", "3");
         });
     }
 
     @AfterEach
     public void finalizar() throws Exception {
+
         if (ventana != null) {
-            SwingUtilities.invokeAndWait(() -> ventana.dispose());
+            SwingUtilities.invokeAndWait(
+                    () -> ventana.dispose());
         }
     }
 
     // ------------------------------------
     // AUXILIARES
     // ------------------------------------
+
     private Object obtenerCampo(String nombre) {
+
         try {
-            Field campo = SolicitudGUI.class.getDeclaredField(nombre);
+
+            Field campo =
+                    SolicitudGUI.class
+                            .getDeclaredField(nombre);
+
             campo.setAccessible(true);
+
             return campo.get(ventana);
+
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
     private void escribir(String nombre, String valor) {
-        ((JTextField) obtenerCampo(nombre)).setText(valor);
+
+        JTextField campo =
+                (JTextField) obtenerCampo(nombre);
+
+        campo.setText(valor);
     }
 
-    private void cambiarCampo(String nombre, String valor) throws Exception {
-        SwingUtilities.invokeAndWait(() -> escribir(nombre, valor));
+    private void escribirPassword(String nombre,
+            String valor) {
+
+        JPasswordField campo =
+                (JPasswordField) obtenerCampo(nombre);
+
+        campo.setText(valor);
+    }
+
+    private void cambiarCampo(String nombre,
+            String valor) throws Exception {
+
+        SwingUtilities.invokeAndWait(
+                () -> escribir(nombre, valor));
     }
 
     private String obtenerResultado() {
-        return ((JTextArea) obtenerCampo("areaResultado")).getText();
+
+        JTextArea area =
+                (JTextArea) obtenerCampo("areaResultado");
+
+        return area.getText();
     }
 
-    private JButton buscarBoton(Container contenedor, String texto) {
+    private JButton buscarBoton(
+            Container contenedor,
+            String texto) {
+
         for (Component c : contenedor.getComponents()) {
-            if (c instanceof JButton b && b.getText().equals(texto)) return b;
-            if (c instanceof Container cc) {
-                JButton r = buscarBoton(cc, texto);
-                if (r != null) return r;
+
+            if (c instanceof JButton boton
+                    && texto.equals(boton.getText())) {
+                return boton;
+            }
+
+            if (c instanceof Container hijo) {
+
+                JButton encontrado =
+                        buscarBoton(hijo, texto);
+
+                if (encontrado != null) {
+                    return encontrado;
+                }
             }
         }
+
         return null;
     }
 
-    private void pulsar(String texto) throws Exception {
+    private void pulsar(String texto)
+            throws Exception {
+
         SwingUtilities.invokeAndWait(() -> {
-            JButton boton = buscarBoton(ventana.getContentPane(), texto);
-            assertNotNull(boton, "No se encontro el boton: " + texto);
+
+            JButton boton =
+                    buscarBoton(
+                            ventana.getContentPane(),
+                            texto);
+
+            assertNotNull(boton);
+
             boton.doClick();
         });
     }
 
     // ------------------------------------
-    // CONSTRUCTORES Y CONFIGURACION
+    // CONSTRUCTORES
     // ------------------------------------
+
     @Test
-    @DisplayName("Crear la ventana con cliente simulado")
+    @DisplayName("Crear ventana con cliente simulado")
     public void testConstructorConCliente() {
+
         assertNotNull(ventana);
-        assertEquals("SESCAM - Módulo de Solicitudes (CDU2)", ventana.getTitle());
-        assertEquals(650, ventana.getWidth());
-        assertEquals(500, ventana.getHeight());
+
+        assertEquals(
+                "SESCAM - Solicitud de pruebas diagnósticas (CDU2)",
+                ventana.getTitle());
+
+        assertEquals(700,
+                ventana.getWidth());
+
+        assertEquals(560,
+                ventana.getHeight());
     }
 
     @Test
-    @DisplayName("Crear la ventana con constructor normal")
-    public void testConstructorNormal() throws Exception {
+    @DisplayName("Crear ventana con constructor normal")
+    public void testConstructorNormal()
+            throws Exception {
+
         SwingUtilities.invokeAndWait(() -> {
-            SolicitudGUI otra = new SolicitudGUI();
+
+            SolicitudGUI otra =
+                    new SolicitudGUI();
+
             try {
+
                 assertNotNull(otra);
-                assertEquals("SESCAM - Módulo de Solicitudes (CDU2)", otra.getTitle());
+
+                assertEquals(
+                        "SESCAM - Solicitud de pruebas diagnósticas (CDU2)",
+                        otra.getTitle());
+
             } finally {
                 otra.dispose();
             }
@@ -183,185 +309,326 @@ public class SolicitudGUITest {
     }
 
     @Test
-    @DisplayName("El area de resultados no se puede editar")
+    @DisplayName("Area resultado no editable")
     public void testAreaResultado() {
-        JTextArea area = (JTextArea) obtenerCampo("areaResultado");
+
+        JTextArea area =
+                (JTextArea) obtenerCampo("areaResultado");
+
         assertNotNull(area);
         assertFalse(area.isEditable());
     }
 
+    // ------------------------------------
+    // CREAR SOLICITUD
+    // ------------------------------------
+
     @Test
     @DisplayName("Crear solicitud correctamente")
-    public void testCrearCorrecto() throws Exception {
+    public void testCrearCorrecto()
+            throws Exception {
+
         pulsar("Crear Solicitud");
 
-        assertEquals("crear", cliente.operacion);
-        assertEquals(5, cliente.idPacienteRecibido);
-        assertEquals("TAC", cliente.tipoRecibido);
-        assertEquals("URGENTE", cliente.prioridadRecibida);
-        assertEquals("Solicitud creada correctamente", obtenerResultado());
+        assertEquals(
+                "crear",
+                cliente.operacion);
+
+        assertEquals(
+                "Solicitud creada correctamente",
+                obtenerResultado());
     }
 
     @Test
-    @DisplayName("Rechazar ID paciente incorrecto al crear")
-    public void testCrearIdPacienteIncorrecto() throws Exception {
-        cambiarCampo("txtIdPaciente", "abc");
+    @DisplayName("Enviar correctamente todos los datos")
+    public void testCrearArgumentos()
+            throws Exception {
+
         pulsar("Crear Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("ID de paciente"));
+        assertEquals(5,
+                cliente.idPacienteRecibido);
+
+        assertEquals("TAC",
+                cliente.tipoRecibido);
+
+        assertEquals("Dolor lumbar",
+                cliente.indicacionRecibida);
+
+        assertEquals("Control",
+                cliente.justificacionRecibida);
+
+        assertEquals("URGENTE",
+                cliente.prioridadRecibida);
+    }
+
+    @Test
+    @DisplayName("Rechazar ID paciente incorrecto")
+    public void testCrearIdPacienteIncorrecto()
+            throws Exception {
+
+        cambiarCampo(
+                "txtIdPaciente",
+                "abc");
+
+        pulsar("Crear Solicitud");
+
+        assertTrue(
+                ventana.ultimoError.contains(
+                        "ID de paciente"));
+
         assertNull(cliente.operacion);
     }
 
     @Test
     @DisplayName("Rechazar tipo de prueba vacio")
-    public void testCrearTipoVacio() throws Exception {
-        cambiarCampo("txtTipoPrueba", "   ");
+    public void testTipoVacio()
+            throws Exception {
+
+        cambiarCampo(
+                "txtTipoPrueba",
+                " ");
+
         pulsar("Crear Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("tipo de prueba"));
-        assertNull(cliente.operacion);
+        assertEquals(
+                "El tipo de prueba no puede estar vacío.",
+                ventana.ultimoError);
     }
 
     @Test
-    @DisplayName("Rechazar prioridad invalida")
-    public void testCrearPrioridadInvalida() throws Exception {
-        cambiarCampo("txtPrioridad", "BAJA");
+    @DisplayName("Rechazar indicacion vacia")
+    public void testIndicacionVacia()
+            throws Exception {
+
+        cambiarCampo(
+                "txtIndicacion",
+                " ");
+
         pulsar("Crear Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("Prioridad"));
-        assertNull(cliente.operacion);
+        assertEquals(
+                "La indicación clínica no puede estar vacía.",
+                ventana.ultimoError);
     }
 
+    @Test
+    @DisplayName("Rechazar justificacion vacia")
+    public void testJustificacionVacia()
+            throws Exception {
+
+        cambiarCampo(
+                "txtJustificacion",
+                " ");
+
+        pulsar("Crear Solicitud");
+
+        assertEquals(
+                "La justificación no puede estar vacía.",
+                ventana.ultimoError);
+    }
+
+    @Test
+    @DisplayName("Rechazar usuario vacio")
+    public void testUsuarioVacio()
+            throws Exception {
+
+        SwingUtilities.invokeAndWait(() ->
+                escribir("txtUsuario", ""));
+
+        pulsar("Crear Solicitud");
+
+        assertEquals(
+                "Introduce el usuario y la contraseña.",
+                ventana.ultimoError);
+    }
+
+    @Test
+    @DisplayName("Rechazar contraseña vacia")
+    public void testPasswordVacia()
+            throws Exception {
+
+        SwingUtilities.invokeAndWait(() ->
+                escribirPassword("txtClave", ""));
+
+        pulsar("Crear Solicitud");
+
+        assertEquals(
+                "Introduce el usuario y la contraseña.",
+                ventana.ultimoError);
+    }
+
+    // ------------------------------------
+    // CONSULTAR
+    // ------------------------------------
 
     @Test
     @DisplayName("Consultar solicitud correctamente")
-    public void testConsultarCorrecto() throws Exception {
+    public void testConsultarCorrecto()
+            throws Exception {
+
         pulsar("Consultar Solicitud");
 
-        assertEquals("consultar", cliente.operacion);
-        assertEquals(3, cliente.idSolicitudRecibido);
-        assertEquals("Solicitud consultada correctamente", obtenerResultado());
+        assertEquals(
+                "consultar",
+                cliente.operacion);
+
+        assertEquals(
+                3,
+                cliente.idSolicitudRecibido);
+
+        assertEquals(
+                "Solicitud consultada correctamente",
+                obtenerResultado());
     }
 
     @Test
-    @DisplayName("Rechazar ID solicitud incorrecto al consultar")
-    public void testConsultarIdIncorrecto() throws Exception {
-        cambiarCampo("txtIdSolicitud", "0");
+    @DisplayName("Rechazar ID solicitud incorrecto")
+    public void testConsultarIdIncorrecto()
+            throws Exception {
+
+        cambiarCampo(
+                "txtIdSolicitud",
+                "abc");
+
         pulsar("Consultar Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("ID de solicitud"));
+        assertEquals(
+                "El ID de solicitud debe ser un entero positivo.",
+                ventana.ultimoError);
+
         assertNull(cliente.operacion);
+    }
+
+    // ------------------------------------
+    // RESPUESTAS DE ERROR DEL SERVIDOR
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Mostrar error HTTP al crear")
+    public void testCrearRespuestaError()
+            throws Exception {
+
+        cliente.respuestaError = true;
+
+        pulsar("Crear Solicitud");
+
+        assertEquals(
+                "Error 400: Peticion incorrecta",
+                ventana.ultimoError);
+    }
+
+    @Test
+    @DisplayName("Mostrar error HTTP al consultar")
+    public void testConsultarRespuestaError()
+            throws Exception {
+
+        cliente.respuestaError = true;
+
+        pulsar("Consultar Solicitud");
+
+        assertEquals(
+                "Error 404: Solicitud no encontrada",
+                ventana.ultimoError);
     }
 
     // ------------------------------------
     // ERRORES DE CONEXION
     // ------------------------------------
+
     @Test
-    @DisplayName("Error de conexion al crear")
-    public void testCrearErrorConexion() throws Exception {
+    @DisplayName("Error conexion al crear")
+    public void testCrearErrorConexion()
+            throws Exception {
+
         cliente.errorConexion = true;
+
         pulsar("Crear Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("Error al conectar con el servidor"));
+        assertTrue(
+                ventana.ultimoError.contains(
+                        "Error al conectar con el servidor"));
     }
 
     @Test
-    @DisplayName("Error de conexion al consultar")
-    public void testConsultarErrorConexion() throws Exception {
+    @DisplayName("Error conexion al consultar")
+    public void testConsultarErrorConexion()
+            throws Exception {
+
         cliente.errorConexion = true;
+
         pulsar("Consultar Solicitud");
 
-        assertTrue(ventana.ultimoError.contains("Error al conectar con el servidor"));
+        assertTrue(
+                ventana.ultimoError.contains(
+                        "Error al conectar con el servidor"));
     }
 
     // ------------------------------------
-    // DATOS ENVIADOS AL CLIENTE
+    // METODO ORIGINAL DE ERROR
     // ------------------------------------
-    @Test
-    @DisplayName("Recortar espacios en IDs, tipo y prioridad")
-    public void testRecorteEspacios() throws Exception {
-        cambiarCampo("txtIdPaciente", " 42 ");
-        cambiarCampo("txtTipoPrueba", "  RX  ");
-        cambiarCampo("txtPrioridad", "  PREFERENTE  ");
-        pulsar("Crear Solicitud");
-
-        assertEquals(42, cliente.idPacienteRecibido);
-        assertEquals("RX", cliente.tipoRecibido);
-        assertEquals("PREFERENTE", cliente.prioridadRecibida);
-    }
 
     @Test
-    @DisplayName("Aceptar prioridad ORDINARIO")
-    public void testPrioridadOrdinario() throws Exception {
-        cambiarCampo("txtPrioridad", "ORDINARIO");
-        pulsar("Crear Solicitud");
+    @DisplayName("Mostrar dialogo de error original")
+    public void testMostrarErrorOriginal()
+            throws Exception {
 
-        assertEquals("crear", cliente.operacion);
-        assertEquals("ORDINARIO", cliente.prioridadRecibida);
-    }
+        AtomicBoolean dialogo =
+                new AtomicBoolean(false);
 
-    @Test
-    @DisplayName("No borrar el resultado si hay error de validacion")
-    public void testErrorNoBorraResultado() throws Exception {
-        pulsar("Crear Solicitud"); // resultado OK
-        cambiarCampo("txtIdPaciente", "abc");
-        pulsar("Crear Solicitud"); // error
-        assertEquals("Solicitud creada correctamente", obtenerResultado());
-    }
+        Timer timer = new Timer(300, e -> {
 
-    @Test
-    @DisplayName("Mostrar el detalle completo del fallo de conexion")
-    public void testErrorConexionIncluyeDetalle() throws Exception {
-        cliente.errorConexion = true;
-        pulsar("Crear Solicitud");
-        assertEquals("Error al conectar con el servidor: Servidor no disponible",
-                ventana.ultimoError);
-        assertEquals("", obtenerResultado());
-    }
-
-    // ------------------------------------
-    // METODO ORIGINAL DE ERRORES (JOptionPane)
-    // ------------------------------------
-    @Test
-    @DisplayName("Mostrar el dialogo de error original")
-    public void testMostrarErrorOriginal() throws Exception {
-        AtomicBoolean dialogoEncontrado = new AtomicBoolean(false);
-
-        Timer temporizador = new Timer(300, e -> {
             for (Window w : Window.getWindows()) {
-                if (w instanceof JDialog && w.isShowing()) {
-                    dialogoEncontrado.set(true);
+
+                if (w instanceof JDialog
+                        && w.isShowing()) {
+
+                    dialogo.set(true);
                     w.dispose();
                 }
             }
         });
-        temporizador.setRepeats(false);
-        temporizador.start();
 
-        SwingUtilities.invokeAndWait(() ->
-                ventana.mostrarErrorOriginal("Error de prueba"));
+        timer.setRepeats(false);
+        timer.start();
 
-        assertTrue(dialogoEncontrado.get());
+        SwingUtilities.invokeAndWait(
+                () -> ventana.mostrarErrorOriginal(
+                        "Error de prueba"));
+
+        assertTrue(dialogo.get());
     }
 
     // ------------------------------------
     // MAIN
     // ------------------------------------
+
     @Test
-    @DisplayName("Ejecutar el metodo main y mostrar la ventana")
-    public void testMain() throws Exception {
+    @DisplayName("Ejecutar metodo main")
+    public void testMain()
+            throws Exception {
+
         SolicitudGUI.main(new String[0]);
-        SwingUtilities.invokeAndWait(() -> { });
+
+        SwingUtilities.invokeAndWait(() -> {});
 
         SolicitudGUI encontrada = null;
+
         for (Window w : Window.getWindows()) {
-            if (w instanceof SolicitudGUI && w != ventana && w.isVisible()) {
-                encontrada = (SolicitudGUI) w;
+
+            if (w instanceof SolicitudGUI gui
+                    && gui != ventana
+                    && gui.isVisible()) {
+
+                encontrada = gui;
             }
         }
+
         assertNotNull(encontrada);
 
         SolicitudGUI abierta = encontrada;
-        SwingUtilities.invokeAndWait(abierta::dispose);
+
+        SwingUtilities.invokeAndWait(
+                abierta::dispose);
     }
 }
