@@ -686,6 +686,64 @@ Como el servidor de realizaciones solo admite al rol `MEDICO`, `ProveedorHistori
 - [Documentación de la iteración 12](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-12).
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
+## Iteración 14 — CDU14: Consultar el estado de solicitudes y agendas (RF08)
+
+### Servicio y origen de los datos
+
+**Decisión:** definir el contrato en `IEstadoSolicitudesService`, implementado por `EstadoSolicitudesServiceImpl`, que no guarda datos propios. Los datos se obtienen a través de la interfaz `IFuentesEstado`, cuya implementación real, `FuentesEstadoHttp`, consulta en directo los servidores de los que depende el RF08:
+
+- Solicitudes (CDU2, RF06): `GET /solicitudes/consultar?id=`.
+- Citas (CDU3, RF13): `GET /citas/paciente?paciente=` y `GET /citas/consultar?id=`.
+- Realizaciones (CDU7, RF10): `GET /realizaciones?idCita=`.
+- Agendas (CDU6, RF14): `GET /agendas/consultar?idMedico=`.
+
+**Justificación:** el RF08 consulta solicitudes, citas y agendas que gestionan otros casos de uso. Consultarlos por HTTP, con la misma pauta que el CDU12, evita duplicar datos y no obliga a modificar ningún módulo ya integrado. La interfaz `IFuentesEstado` permite sustituir los servidores reales por un doble en las pruebas.
+
+### Cálculo del estado
+
+**Decisión:** el estado de una solicitud se representa con el enum `EstadoSolicitud` y se calcula así:
+
+- `PENDIENTE_DE_CITA`: la solicitud existe en el CDU2 y no tiene ninguna cita activa.
+- `CITADA`: la solicitud tiene una cita activa en el CDU3 y no consta su realización.
+- `REALIZADA`: el CDU7 tiene registrada la realización de esa cita.
+
+Las citas canceladas no cuentan como activas. Si una solicitud tiene varias citas activas, se toma la más reciente. El resultado (`ResultadoEstado`) incluye los datos de la solicitud, de la cita y de la realización que justifican el estado.
+
+**Justificación:** el servidor de citas no permite buscar por solicitud, pero sí listar las citas de un paciente, y cada cita indica su solicitud. Como la solicitud contiene el paciente, el estado se puede obtener sin añadir operaciones al CDU3.
+
+### Comunicación y permisos
+
+**Decisión:** comunicar `EstadoSolicitudesHttpClient` con `EstadoSolicitudesHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8093, configurable con la propiedad `estadosolicitudes.puerto`. Las operaciones son `GET /estado-solicitudes`, `GET /estado-solicitudes/solicitud?id=` y `GET /estado-solicitudes/agenda?idMedico=`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `SOLICITAR_PRUEBAS` del CDU10. Responde 400 ante identificadores no válidos, 401 ante credenciales inválidas, 403 sin el permiso, 404 si la solicitud no existe y 503 si alguno de los servidores de los que depende no está disponible.
+
+**Justificación:** el actor del RF08 es el médico, que es quien tiene por defecto el permiso `SOLICITAR_PRUEBAS`. Las credenciales del médico se reenvían a los servidores de solicitudes y realizaciones, que también las exigen, de modo que cada servidor aplica su propio control de acceso y no se necesita una cuenta de servicio.
+
+### Interfaz del cliente
+
+**Decisión:** construir `EstadoSolicitudesGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, con los campos `Usuario`, `Contraseña`, `ID Solicitud` e `ID Médico`, y los botones `Consultar estado` y `Consultar agenda`. El resultado se muestra en un `JTextArea` no editable. `ValidacionesEstadoSolicitudes` comprueba los datos antes de enviarlos. `mostrarError(String)` es `protected` y `EstadoSolicitudesGUI(EstadoSolicitudesHttpClient)` permite inyectar un cliente simulado para las pruebas.
+
+**Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing del proyecto.
+
+### Alcance
+
+**Decisión:** el médico consulta las solicitudes de una en una por su identificador y la agenda de un médico por su identificador numérico. No se ofrece un listado de las solicitudes de cada médico.
+
+**Justificación:** el CDU2 solo permite consultar las solicitudes por su identificador, y el CDU6 identifica a los médicos con un número y no con su usuario. Añadir esas operaciones obligaría a modificar módulos ya integrados; se deja como mejora para una iteración posterior.
+
+### Pruebas
+
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. El servicio se prueba con un doble de `IFuentesEstado`, y `FuentesEstadoHttp` con servidores falsos. La tabla de casos está en la wiki, página "Iteración 14", apartado "Pruebas".
+
+**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Trazabilidad
+
+- [Issue #XX — CDU14: Entregar Iteración 14 (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/issues/XX).
+- [PR #XX — CDU14: Consultar el estado de solicitudes y agendas (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [Documentación de la iteración 14](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-14).
+
+La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
+
+
 ## Iteración 15 — CDU15: Listas de espera y huecos (RF15)
 
 ### Acceso a los datos mediante interfaces
