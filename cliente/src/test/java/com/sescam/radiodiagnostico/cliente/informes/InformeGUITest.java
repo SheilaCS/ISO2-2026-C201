@@ -3,11 +3,8 @@ package com.sescam.radiodiagnostico.cliente.informes;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -15,28 +12,45 @@ import org.junit.jupiter.api.Test;
 
 class InformeGUITest {
 
+    private static class InformeGUIFake
+            extends InformeGUI {
+
+        private String ultimoError;
+
+        InformeGUIFake() {
+
+            super(
+                    new InformesHttpClient(
+                            "http://localhost"));
+        }
+
+        @Override
+        protected void mostrarError(
+                String mensaje) {
+
+            ultimoError = mensaje;
+        }
+    }
+
     private Object campo(
             InformeGUI gui,
             String nombre)
             throws Exception {
 
-        Field f =
+        Field field =
                 InformeGUI.class
                         .getDeclaredField(nombre);
 
-        f.setAccessible(true);
+        field.setAccessible(true);
 
-        return f.get(gui);
+        return field.get(gui);
     }
 
     @Test
-    void constructor()
-            throws Exception {
+    void constructor() {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://localhost"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
         assertEquals(
                 "SESCAM - Informes e imágenes de pacientes (CDU8)",
@@ -46,13 +60,11 @@ class InformeGUITest {
     }
 
     @Test
-    void areaNoEditable()
+    void areaResultadoNoEditable()
             throws Exception {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://localhost"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
         JTextArea area =
                 (JTextArea)
@@ -67,39 +79,53 @@ class InformeGUITest {
     }
 
     @Test
-    void componentesExisten()
+    void componentesCreados()
             throws Exception {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://localhost"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
-        assertNotNull(campo(gui, "txtUsuario"));
-        assertNotNull(campo(gui, "txtClave"));
-        assertNotNull(campo(gui, "txtIdPaciente"));
-        assertNotNull(campo(gui, "txtIdPrueba"));
-        assertNotNull(campo(gui, "txtTipoPrueba"));
-        assertNotNull(campo(gui, "txtContenido"));
-        assertNotNull(campo(gui, "txtImagenes"));
-        assertNotNull(campo(gui, "txtIdInforme"));
+        assertNotNull(
+                campo(gui,
+                        "txtUsuario"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtClave"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdPaciente"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdPrueba"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtTipoPrueba"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtContenido"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtImagenes"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdInforme"));
 
         gui.dispose();
     }
-
-
-    
-
-    
 
     @Test
     void mostrarRespuestaCorrecta()
             throws Exception {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://localhost"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
         Method metodo =
                 InformeGUI.class.getDeclaredMethod(
@@ -127,25 +153,72 @@ class InformeGUITest {
         gui.dispose();
     }
 
-   
-
     @Test
-    void errorConexionConsultar()
+    void mostrarRespuestaError()
             throws Exception {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://127.0.0.1:9999/informes"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
-        ((JTextField) campo(gui, "txtUsuario"))
-                .setText("medico");
+        Method metodo =
+                InformeGUI.class.getDeclaredMethod(
+                        "mostrar",
+                        InformesHttpClient.Respuesta.class);
 
-        ((JPasswordField) campo(gui, "txtClave"))
-                .setText("demo");
+        metodo.setAccessible(true);
 
-        ((JTextField) campo(gui, "txtIdInforme"))
-                .setText("1");
+        metodo.invoke(
+                gui,
+                new InformesHttpClient.Respuesta(
+                        404,
+                        "No encontrado"));
+
+        assertEquals(
+                "Error 404: No encontrado",
+                gui.ultimoError);
+
+        gui.dispose();
+    }
+
+    @Test
+    void consultarInformeInvalido()
+            throws Exception {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        Field usuario =
+                InformeGUI.class.getDeclaredField(
+                        "txtUsuario");
+
+        usuario.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                usuario.get(gui))
+                .setText(
+                        "medico");
+
+        Field clave =
+                InformeGUI.class.getDeclaredField(
+                        "txtClave");
+
+        clave.setAccessible(true);
+
+        ((javax.swing.JPasswordField)
+                clave.get(gui))
+                .setText(
+                        "demo");
+
+        Field informe =
+                InformeGUI.class.getDeclaredField(
+                        "txtIdInforme");
+
+        informe.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                informe.get(gui))
+                .setText(
+                        "abc");
 
         Method metodo =
                 InformeGUI.class.getDeclaredMethod(
@@ -153,29 +226,54 @@ class InformeGUITest {
 
         metodo.setAccessible(true);
 
-        assertDoesNotThrow(
-                () -> metodo.invoke(gui));
+        metodo.invoke(gui);
+
+        assertEquals(
+                "El ID de informe debe ser un entero positivo.",
+                gui.ultimoError);
 
         gui.dispose();
     }
 
     @Test
-    void errorConexionPaciente()
+    void pacienteInvalido()
             throws Exception {
 
-        InformeGUI gui =
-                new InformeGUI(
-                        new InformesHttpClient(
-                                "http://127.0.0.1:9999/informes"));
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
-        ((JTextField) campo(gui, "txtUsuario"))
-                .setText("medico");
+        Field usuario =
+                InformeGUI.class.getDeclaredField(
+                        "txtUsuario");
 
-        ((JPasswordField) campo(gui, "txtClave"))
-                .setText("demo");
+        usuario.setAccessible(true);
 
-        ((JTextField) campo(gui, "txtIdPaciente"))
-                .setText("1");
+        ((javax.swing.JTextField)
+                usuario.get(gui))
+                .setText(
+                        "medico");
+
+        Field clave =
+                InformeGUI.class.getDeclaredField(
+                        "txtClave");
+
+        clave.setAccessible(true);
+
+        ((javax.swing.JPasswordField)
+                clave.get(gui))
+                .setText(
+                        "demo");
+
+        Field paciente =
+                InformeGUI.class.getDeclaredField(
+                        "txtIdPaciente");
+
+        paciente.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                paciente.get(gui))
+                .setText(
+                        "abc");
 
         Method metodo =
                 InformeGUI.class.getDeclaredMethod(
@@ -183,110 +281,12 @@ class InformeGUITest {
 
         metodo.setAccessible(true);
 
-        assertDoesNotThrow(
-                () -> metodo.invoke(gui));
+        metodo.invoke(gui);
+
+        assertEquals(
+                "El ID de paciente debe ser un entero positivo.",
+                gui.ultimoError);
 
         gui.dispose();
     }
-
-    @Test
-void crearInformeCorrectamente()
-        throws Exception {
-
-    InformesHttpClient cliente =
-            new InformesHttpClient(
-                    "http://localhost");
-
-    InformeGUI gui =
-            new InformeGUI(cliente);
-
-    ((JTextField) campo(gui,"txtUsuario"))
-            .setText("medico");
-
-    ((JPasswordField) campo(gui,"txtClave"))
-            .setText("demo");
-
-    ((JTextField) campo(gui,"txtIdPaciente"))
-            .setText("1");
-
-    ((JTextField) campo(gui,"txtIdPrueba"))
-            .setText("1");
-
-    ((JTextField) campo(gui,"txtTipoPrueba"))
-            .setText("RX");
-
-    ((JTextField) campo(gui,"txtContenido"))
-            .setText("Normal");
-
-    Method metodo =
-            InformeGUI.class.getDeclaredMethod(
-                    "crearInforme");
-
-    metodo.setAccessible(true);
-
-    assertDoesNotThrow(
-            () -> metodo.invoke(gui));
-
-    gui.dispose();
-}
-
-@Test
-void consultarInformeInvalido()
-        throws Exception {
-
-    InformeGUI gui =
-            new InformeGUI(
-                    new InformesHttpClient(
-                            "http://localhost"));
-
-    ((JTextField) campo(gui,"txtUsuario"))
-            .setText("medico");
-
-    ((JPasswordField) campo(gui,"txtClave"))
-            .setText("demo");
-
-    ((JTextField) campo(gui,"txtIdInforme"))
-            .setText("abc");
-
-    Method metodo =
-            InformeGUI.class.getDeclaredMethod(
-                    "consultarInforme");
-
-    metodo.setAccessible(true);
-
-    assertDoesNotThrow(
-            () -> metodo.invoke(gui));
-
-    gui.dispose();
-}
-
-@Test
-void pacienteInvalido()
-        throws Exception {
-
-    InformeGUI gui =
-            new InformeGUI(
-                    new InformesHttpClient(
-                            "http://localhost"));
-
-    ((JTextField) campo(gui,"txtUsuario"))
-            .setText("medico");
-
-    ((JPasswordField) campo(gui,"txtClave"))
-            .setText("demo");
-
-    ((JTextField) campo(gui,"txtIdPaciente"))
-            .setText("abc");
-
-    Method metodo =
-            InformeGUI.class.getDeclaredMethod(
-                    "consultarInformesPaciente");
-
-    metodo.setAccessible(true);
-
-    assertDoesNotThrow(
-            () -> metodo.invoke(gui));
-
-    gui.dispose();
-}
 }
