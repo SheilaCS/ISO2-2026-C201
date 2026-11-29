@@ -1,209 +1,367 @@
 package com.sescam.radiodiagnostico.cliente.parametros;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 public class ParametrosHttpClientTest {
 
     private HttpServer servidor;
-    private ParametrosHttpClient cliente;
+    private String urlBase;
 
-    private String rutaRecibida;
-    private String metodoRecibido;
-    private String datosRecibidos;
-    private String tipoContenido;
+    private String ultimaAuthorization;
+    private String ultimoBody;
+    private String ultimoQuery;
 
     @BeforeEach
-    public void preparar() throws IOException {
+    void preparar() throws Exception {
 
         servidor = HttpServer.create(
-                new InetSocketAddress("127.0.0.1", 0), 0);
+                new InetSocketAddress(0),
+                0);
 
-        servidor.createContext("/parametros/", exchange -> {
+        servidor.createContext(
+                "/parametros/guardar",
+                exchange -> {
 
-            rutaRecibida = exchange.getRequestURI().toString();
-            metodoRecibido = exchange.getRequestMethod();
+                    ultimaAuthorization =
+                            exchange.getRequestHeaders()
+                                    .getFirst("Authorization");
 
-            tipoContenido = exchange.getRequestHeaders()
-                    .getFirst("Content-Type");
+                    ultimoBody = new String(
+                            exchange.getRequestBody()
+                                    .readAllBytes());
 
-            datosRecibidos = new String(
-                    exchange.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8);
+                    responder(
+                            exchange,
+                            200,
+                            "PARAMETRO GUARDADO");
+                });
 
-            String respuesta = "Operacion correcta";
+        servidor.createContext(
+                "/parametros/consultar",
+                exchange -> {
 
-            byte[] contenido = respuesta.getBytes(
-                    StandardCharsets.UTF_8);
+                    ultimaAuthorization =
+                            exchange.getRequestHeaders()
+                                    .getFirst("Authorization");
 
-            exchange.getResponseHeaders().set(
-                    "Content-Type",
-                    "text/plain; charset=UTF-8");
+                    ultimoQuery =
+                            exchange.getRequestURI()
+                                    .getRawQuery();
 
-            exchange.sendResponseHeaders(
-                    200,
-                    contenido.length);
+                    responder(
+                            exchange,
+                            200,
+                            "VALOR PARAMETRO");
+                });
 
-            try (var salida = exchange.getResponseBody()) {
-                salida.write(contenido);
-            }
-        });
+        servidor.createContext(
+                "/parametros/listar",
+                exchange -> {
+
+                    ultimaAuthorization =
+                            exchange.getRequestHeaders()
+                                    .getFirst("Authorization");
+
+                    ultimoQuery =
+                            exchange.getRequestURI()
+                                    .getRawQuery();
+
+                    responder(
+                            exchange,
+                            200,
+                            "LISTA PARAMETROS");
+                });
 
         servidor.start();
 
-        int puerto = servidor.getAddress().getPort();
-
-        cliente = new ParametrosHttpClient(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros");
+        urlBase =
+                "http://localhost:"
+                        + servidor.getAddress().getPort()
+                        + "/parametros";
     }
 
     @AfterEach
-    public void finalizar() {
+    void finalizar() {
 
         if (servidor != null) {
             servidor.stop(0);
         }
     }
 
-    @Test
-    @DisplayName("Guardar parametro correctamente")
-    public void testGuardarParametro() throws Exception {
+    private void responder(
+            HttpExchange exchange,
+            int codigo,
+            String cuerpo)
+            throws IOException {
 
-        String resultado =
-                cliente.guardarParametro(
-                        "MAX_PACIENTES",
-                        "100");
+        exchange.sendResponseHeaders(
+                codigo,
+                cuerpo.getBytes().length);
 
-        assertEquals(
-                "Operacion correcta",
-                resultado);
+        try (OutputStream os =
+                     exchange.getResponseBody()) {
 
-        assertEquals(
-                "POST",
-                metodoRecibido);
-
-        assertEquals(
-                "/parametros/guardar",
-                rutaRecibida);
-
-        String datos = URLDecoder.decode(
-                datosRecibidos,
-                StandardCharsets.UTF_8);
-
-        assertEquals(
-                "clave=MAX_PACIENTES&valor=100",
-                datos);
-
-        assertEquals(
-                "application/x-www-form-urlencoded; charset=UTF-8",
-                tipoContenido);
+            os.write(cuerpo.getBytes());
+        }
     }
 
-    @Test
-    @DisplayName("Consultar parametro correctamente")
-    public void testConsultarParametro()
-            throws Exception {
-
-        String resultado =
-                cliente.consultarParametro(
-                        "MAX_PACIENTES");
-
-        assertEquals(
-                "Operacion correcta",
-                resultado);
-
-        assertEquals(
-                "GET",
-                metodoRecibido);
-
-        assertEquals(
-                "/parametros/consultar?clave=MAX_PACIENTES",
-                rutaRecibida);
-    }
+    // ------------------------------------
+    // CONSTRUCTORES
+    // ------------------------------------
 
     @Test
-    @DisplayName("Codificar espacios")
-    public void testCodificacionEspacios()
-            throws Exception {
+    @DisplayName("Constructor por defecto")
+    void testConstructorDefecto() {
 
-        cliente.guardarParametro(
-                "MAX PACIENTES",
-                "VALOR CON ESPACIOS");
-
-        assertTrue(
-                datosRecibidos.contains(
-                        "MAX+PACIENTES"));
-
-        assertTrue(
-                datosRecibidos.contains(
-                        "VALOR+CON+ESPACIOS"));
-    }
-
-    @Test
-    @DisplayName("Codificar caracteres especiales")
-    public void testCaracteresEspeciales()
-            throws Exception {
-
-        cliente.guardarParametro(
-                "Tamaño",
-                "Radiografía");
-
-        String datos = URLDecoder.decode(
-                datosRecibidos,
-                StandardCharsets.UTF_8);
-
-        assertTrue(
-                datos.contains("Tamaño"));
-
-        assertTrue(
-                datos.contains("Radiografía"));
-    }
-
-    @Test
-    @DisplayName("Consultar parametro con espacios")
-    public void testConsultarConEspacios()
-            throws Exception {
-
-        cliente.consultarParametro(
-                "MAX PACIENTES");
-
-        assertEquals(
-                "/parametros/consultar?clave=MAX+PACIENTES",
-                rutaRecibida);
-    }
-
-    @Test
-    @DisplayName("Crear cliente con constructor normal")
-    public void testConstructorNormal() {
-
-        ParametrosHttpClient clienteNormal =
+        ParametrosHttpClient cliente =
                 new ParametrosHttpClient();
 
-        assertNotNull(clienteNormal);
+        assertNotNull(cliente);
     }
 
     @Test
-    @DisplayName("Crear cliente con constructor parametrizado")
-    public void testConstructorParametrizado() {
+    @DisplayName("Constructor parametrizado")
+    void testConstructorParametrizado() {
 
-        ParametrosHttpClient clientePrueba =
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(urlBase);
+
+        assertNotNull(cliente);
+    }
+
+    // ------------------------------------
+    // RESPUESTA
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Respuesta correcta con 200")
+    void testRespuesta200() {
+
+        ParametrosHttpClient.Respuesta respuesta =
+                new ParametrosHttpClient.Respuesta(
+                        200,
+                        "OK");
+
+        assertTrue(respuesta.correcta());
+    }
+
+    @Test
+    @DisplayName("Respuesta correcta con 299")
+    void testRespuesta299() {
+
+        ParametrosHttpClient.Respuesta respuesta =
+                new ParametrosHttpClient.Respuesta(
+                        299,
+                        "OK");
+
+        assertTrue(respuesta.correcta());
+    }
+
+    @Test
+    @DisplayName("Respuesta incorrecta con 300")
+    void testRespuesta300() {
+
+        ParametrosHttpClient.Respuesta respuesta =
+                new ParametrosHttpClient.Respuesta(
+                        300,
+                        "ERROR");
+
+        assertFalse(respuesta.correcta());
+    }
+
+    @Test
+    @DisplayName("Respuesta incorrecta con 404")
+    void testRespuesta404() {
+
+        ParametrosHttpClient.Respuesta respuesta =
+                new ParametrosHttpClient.Respuesta(
+                        404,
+                        "ERROR");
+
+        assertFalse(respuesta.correcta());
+    }
+
+    // ------------------------------------
+    // CREDENCIALES
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Aceptar credenciales nulas")
+    void testCredencialesNulas() {
+
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(urlBase);
+
+        assertDoesNotThrow(() ->
+                cliente.setCredenciales(
+                        null,
+                        null));
+    }
+
+    @Test
+    @DisplayName("Enviar cabecera Authorization")
+    void testAuthorization() throws Exception {
+
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(urlBase);
+
+        cliente.setCredenciales(
+                "admin.demo",
+                "demo");
+
+        cliente.listarParametros(
+                "TIPO_PRUEBA");
+
+        assertNotNull(ultimaAuthorization);
+
+        assertTrue(
+                ultimaAuthorization.startsWith(
+                        "Basic "));
+    }
+
+    // ------------------------------------
+    // GUARDAR
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Guardar parámetro")
+    void testGuardarParametro()
+            throws Exception {
+
+        ParametrosHttpClient cliente =
                 new ParametrosHttpClient(
-                        "http://localhost:9999");
+                        urlBase);
 
-        assertNotNull(clientePrueba);
+        ParametrosHttpClient.Respuesta respuesta =
+                cliente.guardarParametro(
+                        "TIPO_PRUEBA",
+                        "RM",
+                        "Resonancia");
+
+        assertEquals(
+                200,
+                respuesta.codigo());
+
+        assertEquals(
+                "PARAMETRO GUARDADO",
+                respuesta.texto());
+
+        assertTrue(
+                ultimoBody.contains(
+                        "categoria=TIPO_PRUEBA"));
+
+        assertTrue(
+                ultimoBody.contains(
+                        "clave=RM"));
+
+        assertTrue(
+                ultimoBody.contains(
+                        "valor=Resonancia"));
+    }
+
+    // ------------------------------------
+    // CONSULTAR
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Consultar parámetro")
+    void testConsultarParametro()
+            throws Exception {
+
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(
+                        urlBase);
+
+        ParametrosHttpClient.Respuesta respuesta =
+                cliente.consultarParametro(
+                        "TIPO_PRUEBA",
+                        "RM");
+
+        assertEquals(
+                200,
+                respuesta.codigo());
+
+        assertEquals(
+                "VALOR PARAMETRO",
+                respuesta.texto());
+
+        assertTrue(
+                ultimoQuery.contains(
+                        "categoria=TIPO_PRUEBA"));
+
+        assertTrue(
+                ultimoQuery.contains(
+                        "clave=RM"));
+    }
+
+    // ------------------------------------
+    // LISTAR
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Listar parámetros")
+    void testListarParametros()
+            throws Exception {
+
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(
+                        urlBase);
+
+        ParametrosHttpClient.Respuesta respuesta =
+                cliente.listarParametros(
+                        "TIPO_PRUEBA");
+
+        assertEquals(
+                200,
+                respuesta.codigo());
+
+        assertEquals(
+                "LISTA PARAMETROS",
+                respuesta.texto());
+
+        assertTrue(
+                ultimoQuery.contains(
+                        "categoria=TIPO_PRUEBA"));
+    }
+
+    // ------------------------------------
+    // CODIFICACION
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Codificar espacios como %20")
+    void testCodificacionEspacios()
+            throws Exception {
+
+        ParametrosHttpClient cliente =
+                new ParametrosHttpClient(
+                        urlBase);
+
+        cliente.consultarParametro(
+                "TIPO PRUEBA",
+                "RM cerebral");
+
+        assertTrue(
+                ultimoQuery.contains(
+                        "TIPO%20PRUEBA"));
+
+        assertTrue(
+                ultimoQuery.contains(
+                        "RM%20cerebral"));
     }
 }

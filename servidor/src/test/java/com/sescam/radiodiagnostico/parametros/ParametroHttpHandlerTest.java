@@ -1,17 +1,27 @@
 package com.sescam.radiodiagnostico.parametros;
 
-import java.io.IOException;
-import java.net.HttpURLConnection;
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.net.InetSocketAddress;
-import java.net.URL;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.sescam.radiodiagnostico.autenticacion.IAutenticacionService;
+import com.sescam.radiodiagnostico.autenticacion.Rol;
+import com.sescam.radiodiagnostico.autenticacion.Sesion;
+import com.sescam.radiodiagnostico.roles.IRolesService;
+import com.sescam.radiodiagnostico.roles.Permiso;
 import com.sun.net.httpserver.HttpServer;
 
 public class ParametroHttpHandlerTest {
@@ -19,215 +29,337 @@ public class ParametroHttpHandlerTest {
     private HttpServer servidor;
     private int puerto;
 
+    private ServicioFalso servicio;
+    private RolesFalso roles;
+    private AutenticacionFalsa autenticacion;
+
+    private HttpClient cliente;
+
+    private static class ServicioFalso
+            implements IParametroService {
+
+        boolean error;
+        Map<String, String> datos = Map.of();
+
+        @Override
+        public void guardarParametro(
+                CategoriaParametro categoria,
+                String clave,
+                String valor) {
+
+            if (error) {
+                throw new IllegalArgumentException(
+                        "Error de validacion");
+            }
+        }
+
+        @Override
+        public Optional<String> obtenerParametro(
+                CategoriaParametro categoria,
+                String clave) {
+
+            if (error) {
+                throw new IllegalArgumentException(
+                        "Error de validacion");
+            }
+
+            return Optional.ofNullable(
+                    datos.get(clave));
+        }
+
+        @Override
+        public Map<String, String> listarParametros(
+                CategoriaParametro categoria) {
+
+            if (error) {
+                throw new IllegalArgumentException(
+                        "Error de validacion");
+            }
+
+            return datos;
+        }
+    }
+
+    private static class AutenticacionFalsa
+            implements IAutenticacionService {
+
+        boolean autenticar = true;
+
+        @Override
+        public Optional<Sesion> iniciarSesion(
+                String usuario,
+                char[] clave) {
+
+            if (!autenticar) {
+                return Optional.empty();
+            }
+
+            return Optional.of(
+                    new Sesion(
+                            usuario,
+                            Rol.ADMINISTRADOR));
+        }
+    }
+
+    private static class RolesFalso
+            implements IRolesService {
+
+        boolean permitido = true;
+
+        @Override
+        public boolean tienePermiso(
+                String usuario,
+                Permiso permiso) {
+
+            return permitido;
+        }
+
+        @Override public Rol consultarRol(String usuario){ return Rol.ADMINISTRADOR; }
+        @Override public Map<String,Rol> listarUsuarios(){ return Map.of(); }
+        @Override public Rol cambiarRol(String a,String b,Rol c){ return c; }
+        @Override public java.util.Set<Permiso> consultarPermisos(Rol rol){ return java.util.Set.of(); }
+        @Override public java.util.Set<Permiso> concederPermiso(Rol rol, Permiso permiso){ return java.util.Set.of(); }
+        @Override public java.util.Set<Permiso> retirarPermiso(Rol rol, Permiso permiso){ return java.util.Set.of(); }
+    }
+
     @BeforeEach
-    public void preparar() throws IOException {
+    void preparar() throws Exception {
+
+        servicio = new ServicioFalso();
+        roles = new RolesFalso();
+        autenticacion = new AutenticacionFalsa();
 
         servidor = HttpServer.create(
-                new InetSocketAddress("127.0.0.1", 0),
+                new InetSocketAddress(0),
                 0);
 
         servidor.createContext(
                 "/parametros",
-                new ParametroHttpHandler());
+                new ParametroHttpHandler(
+                        servicio,
+                        autenticacion,
+                        roles));
 
         servidor.start();
 
         puerto = servidor.getAddress().getPort();
+
+        cliente = HttpClient.newHttpClient();
     }
 
     @AfterEach
-    public void finalizar() {
+    void finalizar() {
 
-        if (servidor != null) {
-            servidor.stop(0);
-        }
+        servidor.stop(0);
     }
 
-    private String leerRespuesta(
-            HttpURLConnection conexion)
-            throws IOException {
+    private String auth() {
 
-        return new String(
-                conexion.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8);
+        return "Basic "
+                + Base64.getEncoder()
+                        .encodeToString(
+                                "admin.demo:demo"
+                                        .getBytes(
+                                                StandardCharsets.UTF_8));
+    }
+
+    private HttpResponse<String> get(String ruta)
+            throws Exception {
+
+        HttpRequest request =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(
+                                "http://localhost:"
+                                        + puerto
+                                        + ruta))
+                        .header(
+                                "Authorization",
+                                auth())
+                        .GET()
+                        .build();
+
+        return cliente.send(
+                request,
+                HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
-    @DisplayName("Guardar parametro correctamente")
-    public void testGuardarParametro()
-            throws Exception {
+    void testServidorActivo() throws Exception {
 
-        URL url = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/guardar");
+        HttpResponse<String> respuesta =
+                get("/parametros");
 
-        HttpURLConnection conexion =
-                (HttpURLConnection)
-                        url.openConnection();
-
-        conexion.setRequestMethod("POST");
-        conexion.setDoOutput(true);
-
-        String datos =
-                "clave=MAX_PACIENTES"
-                + "&valor=100";
-
-        conexion.getOutputStream().write(
-                datos.getBytes(
-                        StandardCharsets.UTF_8));
-
-        assertEquals(
-                200,
-                conexion.getResponseCode());
-
-        String respuesta =
-                leerRespuesta(conexion);
-
-        assertEquals(
-                "Parámetro 'MAX_PACIENTES' guardado correctamente",
-                respuesta);
+        assertEquals(200,
+                respuesta.statusCode());
     }
 
     @Test
-    @DisplayName("Consultar parametro")
-    public void testConsultarParametro()
-            throws Exception {
+    void testRutaDesconocida() throws Exception {
 
-        // Guardar primero un valor real
+        HttpResponse<String> respuesta =
+                get("/parametros/x");
 
-        URL guardar = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/guardar");
-
-        HttpURLConnection conexionGuardar =
-                (HttpURLConnection)
-                        guardar.openConnection();
-
-        conexionGuardar.setRequestMethod("POST");
-        conexionGuardar.setDoOutput(true);
-
-        conexionGuardar.getOutputStream().write(
-                "clave=MAX_PACIENTES&valor=100"
-                        .getBytes(StandardCharsets.UTF_8));
-
-        leerRespuesta(conexionGuardar);
-
-        // Consultarlo después
-
-        URL url = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/consultar?clave=MAX_PACIENTES");
-
-        HttpURLConnection conexion =
-                (HttpURLConnection)
-                        url.openConnection();
-
-        conexion.setRequestMethod("GET");
-
-        assertEquals(
-                200,
-                conexion.getResponseCode());
-
-        String respuesta =
-                leerRespuesta(conexion);
-
-        assertEquals(
-                "100",
-                respuesta);
+        assertEquals(404,
+                respuesta.statusCode());
     }
 
     @Test
-    @DisplayName("Consultar parametro inexistente")
-    public void testConsultarParametroVacio()
+    void testSinCredenciales()
             throws Exception {
 
-        URL url = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/consultar");
+        HttpRequest request =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(
+                                "http://localhost:"
+                                        + puerto
+                                        + "/parametros/listar?categoria=TIPO_PRUEBA"))
+                        .GET()
+                        .build();
 
-        HttpURLConnection conexion =
-                (HttpURLConnection)
-                        url.openConnection();
+        HttpResponse<String> respuesta =
+                cliente.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofString());
 
-        conexion.setRequestMethod("GET");
-
-        assertEquals(
-                200,
-                conexion.getResponseCode());
-
-        String respuesta =
-                leerRespuesta(conexion);
-
-        assertEquals(
-                "No encontrado",
-                respuesta);
+        assertEquals(401,
+                respuesta.statusCode());
     }
 
     @Test
-    @DisplayName("Ruta inexistente")
-    public void testRutaNoEncontrada()
+    void testSinPermiso()
             throws Exception {
 
-        URL url = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/inexistente");
+        roles.permitido = false;
 
-        HttpURLConnection conexion =
-                (HttpURLConnection)
-                        url.openConnection();
+        String body =
+                "categoria=TIPO_PRUEBA&clave=RM&valor=x";
 
-        conexion.setRequestMethod("GET");
+        HttpRequest request =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(
+                                "http://localhost:"
+                                        + puerto
+                                        + "/parametros/guardar"))
+                        .header("Authorization",
+                                auth())
+                        .POST(
+                                HttpRequest.BodyPublishers
+                                        .ofString(body))
+                        .build();
 
-        assertEquals(
-                404,
-                conexion.getResponseCode());
+        HttpResponse<String> respuesta =
+                cliente.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofString());
 
-        String respuesta =
-                new String(
-                        conexion.getErrorStream()
-                                .readAllBytes(),
-                        StandardCharsets.UTF_8);
-
-        assertEquals(
-                "No encontrado",
-                respuesta);
+        assertEquals(403,
+                respuesta.statusCode());
     }
 
     @Test
-    @DisplayName("Guardar parametro con espacios")
-    public void testGuardarParametroConEspacios()
+    void testGuardarCorrecto()
             throws Exception {
 
-        URL url = new URL(
-                "http://127.0.0.1:"
-                + puerto
-                + "/parametros/guardar");
+        String body =
+                "categoria=TIPO_PRUEBA&clave=RM&valor=x";
 
-        HttpURLConnection conexion =
-                (HttpURLConnection)
-                        url.openConnection();
+        HttpRequest request =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(
+                                "http://localhost:"
+                                        + puerto
+                                        + "/parametros/guardar"))
+                        .header("Authorization",
+                                auth())
+                        .POST(
+                                HttpRequest.BodyPublishers
+                                        .ofString(body))
+                        .build();
 
-        conexion.setRequestMethod("POST");
-        conexion.setDoOutput(true);
+        HttpResponse<String> respuesta =
+                cliente.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofString());
 
-        String datos =
-                "clave=MAX+PACIENTES"
-                + "&valor=VALOR+PRUEBA";
+        assertEquals(200,
+                respuesta.statusCode());
+    }
 
-        conexion.getOutputStream().write(
-                datos.getBytes(
-                        StandardCharsets.UTF_8));
+    @Test
+    void testGuardarErrorValidacion()
+            throws Exception {
 
-        String respuesta =
-                leerRespuesta(conexion);
+        servicio.error = true;
 
-        assertEquals(
-                "Parámetro 'MAX PACIENTES' guardado correctamente",
-                respuesta);
+        String body =
+                "categoria=TIPO_PRUEBA&clave=RM&valor=x";
+
+        HttpResponse<String> respuesta =
+                cliente.send(
+                        HttpRequest.newBuilder()
+                                .uri(URI.create(
+                                        "http://localhost:"
+                                                + puerto
+                                                + "/parametros/guardar"))
+                                .header("Authorization",
+                                        auth())
+                                .POST(HttpRequest.BodyPublishers.ofString(body))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(400,
+                respuesta.statusCode());
+    }
+
+    @Test
+    void testConsultarExistente()
+            throws Exception {
+
+        servicio.datos =
+                Map.of("RM", "Resonancia");
+
+        HttpResponse<String> respuesta =
+                get("/parametros/consultar?categoria=TIPO_PRUEBA&clave=RM");
+
+        assertEquals(200,
+                respuesta.statusCode());
+    }
+
+    @Test
+    void testConsultarInexistente()
+            throws Exception {
+
+        HttpResponse<String> respuesta =
+                get("/parametros/consultar?categoria=TIPO_PRUEBA&clave=RM");
+
+        assertEquals(404,
+                respuesta.statusCode());
+    }
+
+    @Test
+    void testListarParametros()
+            throws Exception {
+
+        servicio.datos =
+                Map.of(
+                        "RM", "Resonancia",
+                        "TAC", "Tomografia");
+
+        HttpResponse<String> respuesta =
+                get("/parametros/listar?categoria=TIPO_PRUEBA");
+
+        assertEquals(200,
+                respuesta.statusCode());
+    }
+
+    @Test
+    void testListarVacio()
+            throws Exception {
+
+        HttpResponse<String> respuesta =
+                get("/parametros/listar?categoria=TIPO_PRUEBA");
+
+        assertEquals(200,
+                respuesta.statusCode());
     }
 }

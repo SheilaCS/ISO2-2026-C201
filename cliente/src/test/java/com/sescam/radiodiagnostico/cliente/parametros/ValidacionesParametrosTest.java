@@ -1,108 +1,95 @@
 package com.sescam.radiodiagnostico.cliente.parametros;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class ValidacionesParametrosTest {
-
-    // ==========================
-    // validarTexto
-    // ==========================
+public class ValidacionesParametrosTest {
 
     @Test
     @DisplayName("Aceptar texto válido")
-    void testValidarTextoCorrecto() {
+    void testTextoValido() {
         assertTrue(
-                ValidacionesParametros.validarTexto("MAX_PACIENTES"));
-    }
-
-    @Test
-    @DisplayName("Aceptar texto con espacios alrededor")
-    void testValidarTextoConEspacios() {
-        assertTrue(
-                ValidacionesParametros.validarTexto("  MAX_PACIENTES  "));
-    }
-
-    @Test
-    @DisplayName("Rechazar texto vacío")
-    void testValidarTextoVacio() {
-        assertFalse(
-                ValidacionesParametros.validarTexto(""));
-    }
-
-    @Test
-    @DisplayName("Rechazar texto formado solo por espacios")
-    void testValidarTextoEspacios() {
-        assertFalse(
-                ValidacionesParametros.validarTexto("     "));
+                ValidacionesParametros.validarTexto(
+                        "Resonancia"));
     }
 
     @Test
     @DisplayName("Rechazar texto nulo")
-    void testValidarTextoNulo() {
+    void testTextoNulo() {
         assertFalse(
-                ValidacionesParametros.validarTexto(null));
+                ValidacionesParametros.validarTexto(
+                        null));
     }
 
-    // ==========================
-    // validarNumeroPositivo
-    // ==========================
+    @Test
+    @DisplayName("Rechazar texto vacío")
+    void testTextoVacio() {
+        assertFalse(
+                ValidacionesParametros.validarTexto(
+                        ""));
+    }
 
     @Test
-    @DisplayName("Aceptar número positivo")
-    void testNumeroPositivo() {
+    @DisplayName("Rechazar texto solo espacios")
+    void testTextoEspacios() {
+        assertFalse(
+                ValidacionesParametros.validarTexto(
+                        "   "));
+    }
+
+    @Test
+    @DisplayName("Aceptar categoría TIPO_PRUEBA")
+    void testCategoriaTipoPrueba() {
+
         assertTrue(
-                ValidacionesParametros.validarNumeroPositivo("10"));
+                ValidacionesParametros.validarCategoria(
+                        "TIPO_PRUEBA"));
     }
 
     @Test
-    @DisplayName("Aceptar cero")
-    void testNumeroCero() {
+    @DisplayName("Aceptar categoría PRIORIDAD")
+    void testCategoriaPrioridad() {
+
         assertTrue(
-                ValidacionesParametros.validarNumeroPositivo("0"));
+                ValidacionesParametros.validarCategoria(
+                        "PRIORIDAD"));
     }
 
     @Test
-    @DisplayName("Aceptar número positivo con espacios")
-    void testNumeroConEspacios() {
+    @DisplayName("Aceptar categoría en minúsculas")
+    void testCategoriaMinusculas() {
+
         assertTrue(
-                ValidacionesParametros.validarNumeroPositivo(" 25 "));
+                ValidacionesParametros.validarCategoria(
+                        "prioridad"));
     }
 
     @Test
-    @DisplayName("Rechazar número negativo")
-    void testNumeroNegativo() {
+    @DisplayName("Rechazar categoría vacía")
+    void testCategoriaVacia() {
+
         assertFalse(
-                ValidacionesParametros.validarNumeroPositivo("-1"));
+                ValidacionesParametros.validarCategoria(
+                        ""));
     }
 
     @Test
-    @DisplayName("Rechazar cadena vacía")
-    void testNumeroVacio() {
+    @DisplayName("Rechazar categoría nula")
+    void testCategoriaNula() {
+
         assertFalse(
-                ValidacionesParametros.validarNumeroPositivo(""));
+                ValidacionesParametros.validarCategoria(
+                        null));
     }
 
     @Test
-    @DisplayName("Rechazar espacios")
-    void testNumeroSoloEspacios() {
-        assertFalse(
-                ValidacionesParametros.validarNumeroPositivo("    "));
-    }
+    @DisplayName("Rechazar categoría inexistente")
+    void testCategoriaIncorrecta() {
 
-    @Test
-    @DisplayName("Rechazar texto no numérico")
-    void testNumeroTexto() {
         assertFalse(
-                ValidacionesParametros.validarNumeroPositivo("abc"));
-    }
-
-    @Test
-    @DisplayName("Rechazar valor nulo")
-    void testNumeroNulo() {
-        assertFalse(
-                ValidacionesParametros.validarNumeroPositivo(null));
+                ValidacionesParametros.validarCategoria(
+                        "XXXX"));
     }
 }
