@@ -1,445 +1,292 @@
 package com.sescam.radiodiagnostico.cliente.informes;
 
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.GraphicsEnvironment;
-import java.awt.Window;
 import java.lang.reflect.Field;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.lang.reflect.Method;
 
-import javax.swing.JButton;
-import javax.swing.JDialog;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 
-import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class InformeGUITest {
 
-    private VentanaPrueba ventana;
-    private ClienteSimulado cliente;
+    private static class InformeGUIFake
+            extends InformeGUI {
 
-    private static class ClienteSimulado extends InformesHttpClient {
+        private String ultimoError;
 
-        String operacion;
-        int idRecibido;
-        String fechaRecibida;
-        String descripcionRecibida;
-        String rolRecibido;
-        boolean errorConexion = false;
+        InformeGUIFake() {
 
-        @Override
-        public String generarInforme(int idEquipo,
-                                     String fecha,
-                                     String descripcion,
-                                     String rol) {
-
-            operacion = "generar";
-            idRecibido = idEquipo;
-            fechaRecibida = fecha;
-            descripcionRecibida = descripcion;
-            rolRecibido = rol;
-
-            if (errorConexion) {
-                throw new RuntimeException("Servidor no disponible");
-            }
-
-            return "Informe generado";
+            super(
+                    new InformesHttpClient(
+                            "http://localhost"));
         }
 
         @Override
-        public String consultarInforme(int idInforme,
-                                       String rol) {
+        protected void mostrarError(
+                String mensaje) {
 
-            operacion = "consultar";
-            idRecibido = idInforme;
-            rolRecibido = rol;
-
-            if (errorConexion) {
-                throw new RuntimeException("Servidor no disponible");
-            }
-
-            return "Informe encontrado";
-        }
-    }
-
-    private static class VentanaPrueba extends InformeGUI {
-
-        String ultimoError;
-
-        public VentanaPrueba(InformesHttpClient cliente) {
-            super(cliente);
-        }
-
-        @Override
-        protected void mostrarError(String mensaje) {
             ultimoError = mensaje;
         }
-
-        public void mostrarErrorOriginal(String mensaje) {
-            super.mostrarError(mensaje);
-        }
     }
 
-    @BeforeEach
-    void preparar() throws Exception {
-
-        assumeFalse(
-                GraphicsEnvironment.isHeadless(),
-                "Se necesita entorno gráfico");
-
-        SwingUtilities.invokeAndWait(() -> {
-
-            cliente = new ClienteSimulado();
-            ventana = new VentanaPrueba(cliente);
-
-            escribir("txtRol", "TECNICO");
-            escribir("txtIdEquipo", "10");
-            escribir("txtFecha", "2026-12-01");
-            escribir("txtDescripcion", "Error de calibracion");
-            escribir("txtIdInforme", "20");
-        });
-    }
-
-    @AfterEach
-    void finalizar() throws Exception {
-
-        if (ventana != null) {
-            SwingUtilities.invokeAndWait(
-                    () -> ventana.dispose());
-        }
-    }
-
-    private Object obtenerCampo(String nombre) {
-
-        try {
-
-            Field campo =
-                    InformeGUI.class.getDeclaredField(nombre);
-
-            campo.setAccessible(true);
-
-            return campo.get(ventana);
-
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private void escribir(String campo,
-                          String valor) {
-
-        ((JTextField) obtenerCampo(campo))
-                .setText(valor);
-    }
-
-    private void cambiarCampo(
-            String campo,
-            String valor) throws Exception {
-
-        SwingUtilities.invokeAndWait(
-                () -> escribir(campo, valor));
-    }
-
-    private String obtenerResultado() {
-
-        return ((JTextArea)
-                obtenerCampo("areaResultado"))
-                .getText();
-    }
-
-    private JButton buscarBoton(
-            Container contenedor,
-            String texto) {
-
-        for (Component c : contenedor.getComponents()) {
-
-            if (c instanceof JButton b &&
-                    texto.equals(b.getText())) {
-
-                return b;
-            }
-
-            if (c instanceof Container cc) {
-
-                JButton resultado =
-                        buscarBoton(cc, texto);
-
-                if (resultado != null) {
-                    return resultado;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private void pulsar(String texto)
+    private Object campo(
+            InformeGUI gui,
+            String nombre)
             throws Exception {
 
-        SwingUtilities.invokeAndWait(() -> {
+        Field field =
+                InformeGUI.class
+                        .getDeclaredField(nombre);
 
-            JButton boton =
-                    buscarBoton(
-                            ventana.getContentPane(),
-                            texto);
+        field.setAccessible(true);
 
-            assertNotNull(boton);
-
-            boton.doClick();
-        });
+        return field.get(gui);
     }
 
     @Test
-    void testConstructor() {
+    void constructor() {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
         assertEquals(
-                "SESCAM - Informes de Mantenimiento (CDU8)",
-                ventana.getTitle());
+                "SESCAM - Informes e imágenes de pacientes (CDU8)",
+                gui.getTitle());
 
-        assertEquals(650, ventana.getWidth());
-        assertEquals(500, ventana.getHeight());
+        gui.dispose();
     }
 
     @Test
-    void testAreaResultadoNoEditable() {
+    void areaResultadoNoEditable()
+            throws Exception {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
 
         JTextArea area =
                 (JTextArea)
-                        obtenerCampo("areaResultado");
+                        campo(
+                                gui,
+                                "areaResultado");
 
-        assertFalse(area.isEditable());
+        assertFalse(
+                area.isEditable());
+
+        gui.dispose();
     }
 
     @Test
-    void testGenerarInformeCorrecto()
+    void componentesCreados()
             throws Exception {
 
-        pulsar("Generar Informe");
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        assertNotNull(
+                campo(gui,
+                        "txtUsuario"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtClave"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdPaciente"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdPrueba"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtTipoPrueba"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtContenido"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtImagenes"));
+
+        assertNotNull(
+                campo(gui,
+                        "txtIdInforme"));
+
+        gui.dispose();
+    }
+
+    @Test
+    void mostrarRespuestaCorrecta()
+            throws Exception {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        Method metodo =
+                InformeGUI.class.getDeclaredMethod(
+                        "mostrar",
+                        InformesHttpClient.Respuesta.class);
+
+        metodo.setAccessible(true);
+
+        metodo.invoke(
+                gui,
+                new InformesHttpClient.Respuesta(
+                        200,
+                        "OK"));
+
+        JTextArea area =
+                (JTextArea)
+                        campo(
+                                gui,
+                                "areaResultado");
 
         assertEquals(
-                "generar",
-                cliente.operacion);
+                "OK",
+                area.getText());
+
+        gui.dispose();
+    }
+
+    @Test
+    void mostrarRespuestaError()
+            throws Exception {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        Method metodo =
+                InformeGUI.class.getDeclaredMethod(
+                        "mostrar",
+                        InformesHttpClient.Respuesta.class);
+
+        metodo.setAccessible(true);
+
+        metodo.invoke(
+                gui,
+                new InformesHttpClient.Respuesta(
+                        404,
+                        "No encontrado"));
 
         assertEquals(
-                "Informe generado",
-                obtenerResultado());
+                "Error 404: No encontrado",
+                gui.ultimoError);
+
+        gui.dispose();
     }
 
     @Test
-    void testConsultarInformeCorrecto()
+    void consultarInformeInvalido()
             throws Exception {
 
-        pulsar("Consultar Informe");
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        Field usuario =
+                InformeGUI.class.getDeclaredField(
+                        "txtUsuario");
+
+        usuario.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                usuario.get(gui))
+                .setText(
+                        "medico");
+
+        Field clave =
+                InformeGUI.class.getDeclaredField(
+                        "txtClave");
+
+        clave.setAccessible(true);
+
+        ((javax.swing.JPasswordField)
+                clave.get(gui))
+                .setText(
+                        "demo");
+
+        Field informe =
+                InformeGUI.class.getDeclaredField(
+                        "txtIdInforme");
+
+        informe.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                informe.get(gui))
+                .setText(
+                        "abc");
+
+        Method metodo =
+                InformeGUI.class.getDeclaredMethod(
+                        "consultarInforme");
+
+        metodo.setAccessible(true);
+
+        metodo.invoke(gui);
 
         assertEquals(
-                "consultar",
-                cliente.operacion);
+                "El ID de informe debe ser un entero positivo.",
+                gui.ultimoError);
+
+        gui.dispose();
+    }
+
+    @Test
+    void pacienteInvalido()
+            throws Exception {
+
+        InformeGUIFake gui =
+                new InformeGUIFake();
+
+        Field usuario =
+                InformeGUI.class.getDeclaredField(
+                        "txtUsuario");
+
+        usuario.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                usuario.get(gui))
+                .setText(
+                        "medico");
+
+        Field clave =
+                InformeGUI.class.getDeclaredField(
+                        "txtClave");
+
+        clave.setAccessible(true);
+
+        ((javax.swing.JPasswordField)
+                clave.get(gui))
+                .setText(
+                        "demo");
+
+        Field paciente =
+                InformeGUI.class.getDeclaredField(
+                        "txtIdPaciente");
+
+        paciente.setAccessible(true);
+
+        ((javax.swing.JTextField)
+                paciente.get(gui))
+                .setText(
+                        "abc");
+
+        Method metodo =
+                InformeGUI.class.getDeclaredMethod(
+                        "consultarInformesPaciente");
+
+        metodo.setAccessible(true);
+
+        metodo.invoke(gui);
 
         assertEquals(
-                "Informe encontrado",
-                obtenerResultado());
-    }
+                "El ID de paciente debe ser un entero positivo.",
+                gui.ultimoError);
 
-    @Test
-    void testRolSinPermisosGenerar()
-            throws Exception {
-
-        cambiarCampo("txtRol", "USUARIO");
-
-        pulsar("Generar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("Acceso denegado"));
-    }
-
-    @Test
-    void testRolSinPermisosConsultar()
-            throws Exception {
-
-        cambiarCampo("txtRol", "USUARIO");
-
-        pulsar("Consultar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("Acceso denegado"));
-    }
-
-    @Test
-    void testIdEquipoIncorrecto()
-            throws Exception {
-
-        cambiarCampo("txtIdEquipo", "abc");
-
-        pulsar("Generar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("ID de equipo"));
-    }
-
-    @Test
-    void testFechaIncorrecta()
-            throws Exception {
-
-        cambiarCampo("txtFecha", "01/01/2026");
-
-        pulsar("Generar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("formato"));
-    }
-
-    @Test
-    void testDescripcionVacia()
-            throws Exception {
-
-        cambiarCampo("txtDescripcion", " ");
-
-        pulsar("Generar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("descripción"));
-    }
-
-    @Test
-    void testIdInformeIncorrecto()
-            throws Exception {
-
-        cambiarCampo("txtIdInforme", "-1");
-
-        pulsar("Consultar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                        .contains("ID de informe"));
-    }
-
-    @Test
-    void testErrorConexionGenerar()
-            throws Exception {
-
-        cliente.errorConexion = true;
-
-        pulsar("Generar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                .contains(
-                    "Error al conectar con el servidor"));
-    }
-
-    @Test
-    void testErrorConexionConsultar()
-            throws Exception {
-
-        cliente.errorConexion = true;
-
-        pulsar("Consultar Informe");
-
-        assertTrue(
-                ventana.ultimoError
-                .contains(
-                    "Error al conectar con el servidor"));
-    }
-
-    @Test
-    void testTrimDatos()
-            throws Exception {
-
-        cambiarCampo("txtIdEquipo", " 10 ");
-        cambiarCampo("txtFecha",
-                " 2026-12-01 ");
-        cambiarCampo("txtDescripcion",
-                " Averia ");
-        cambiarCampo("txtRol",
-                " TECNICO ");
-
-        pulsar("Generar Informe");
-
-        assertEquals(10,
-                cliente.idRecibido);
-
-        assertEquals("2026-12-01",
-                cliente.fechaRecibida);
-
-        assertEquals("Averia",
-                cliente.descripcionRecibida);
-
-        assertEquals("TECNICO",
-                cliente.rolRecibido);
-    }
-
-    @Test
-    void testMain()
-            throws Exception {
-
-        InformeGUI.main(new String[0]);
-
-        SwingUtilities.invokeAndWait(() -> {});
-
-        InformeGUI encontrada = null;
-
-        for (Window w : Window.getWindows()) {
-
-            if (w instanceof InformeGUI
-                    && w != ventana
-                    && w.isVisible()) {
-
-                encontrada =
-                        (InformeGUI) w;
-            }
-        }
-
-        assertNotNull(encontrada);
-
-        InformeGUI abierta = encontrada;
-
-        SwingUtilities.invokeAndWait(
-                abierta::dispose);
-    }
-
-    @Test
-    void testMostrarErrorOriginal()
-            throws Exception {
-
-        AtomicBoolean mostrada =
-                new AtomicBoolean(false);
-
-        Timer timer = new Timer(300, e -> {
-
-            for (Window w :
-                    Window.getWindows()) {
-
-                if (w instanceof JDialog
-                        && w.isShowing()) {
-
-                    mostrada.set(true);
-                    w.dispose();
-                }
-            }
-        });
-
-        timer.setRepeats(false);
-        timer.start();
-
-        SwingUtilities.invokeAndWait(
-                () -> ventana.mostrarErrorOriginal(
-                        "Error de prueba"));
-
-        assertTrue(mostrada.get());
+        gui.dispose();
     }
 }
