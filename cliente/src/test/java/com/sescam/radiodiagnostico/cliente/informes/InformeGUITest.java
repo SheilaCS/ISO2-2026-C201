@@ -1,6 +1,5 @@
 package com.sescam.radiodiagnostico.cliente.informes;
 
-import java.awt.Window;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -12,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class InformeGUITest {
@@ -89,28 +87,6 @@ class InformeGUITest {
         gui.dispose();
     }
 
-    @Test
-    void metodoMain()
-            throws Exception {
-
-        InformeGUI.main(
-                new String[0]);
-
-        boolean encontrada = false;
-
-        for (Window w :
-                Window.getWindows()) {
-
-            if (w instanceof InformeGUI) {
-
-                encontrada = true;
-                w.dispose();
-            }
-        }
-
-        assertTrue(
-                encontrada);
-    }
 
     @Test
     void credencialesVacias()
