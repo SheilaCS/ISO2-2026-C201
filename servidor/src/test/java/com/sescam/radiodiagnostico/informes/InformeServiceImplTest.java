@@ -1,266 +1,201 @@
 package com.sescam.radiodiagnostico.informes;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class InformeServiceImplTest {
 
-    private InformeServiceImpl service;
+    private InformeServiceImpl servicio;
 
     @BeforeEach
-    void setUp() {
-        service = new InformeServiceImpl();
-    }
+    void preparar() {
 
-    // ==========================
-    // generarInforme
-    // ==========================
-
-    @Test
-    @DisplayName("Generar informe correctamente como TECNICO")
-    void testGenerarInformeTecnico() {
-
-        assertTrue(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Fallo de calibración",
-                        "TECNICO"));
+        servicio = new InformeServiceImpl();
     }
 
     @Test
-    @DisplayName("Generar informe correctamente como ADMIN")
-    void testGenerarInformeAdmin() {
+    void crearInformeCorrectamente() {
 
-        assertTrue(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Fallo de calibración",
-                        "ADMIN"));
+        Informe informe =
+                servicio.crearInforme(
+                        "medico",
+                        "1",
+                        "10",
+                        "RX",
+                        "Normal",
+                        "img1,img2");
+
+        assertEquals(
+                1,
+                informe.id());
     }
 
     @Test
-    @DisplayName("Aceptar rol con espacios")
-    void testRolConEspacios() {
+    void medicoNull() {
 
-        assertTrue(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Avería",
-                        "  ADMIN  "));
-    }
-
-    @Test
-    @DisplayName("Aceptar rol en minúsculas")
-    void testRolMinusculas() {
-
-        assertTrue(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Avería",
-                        "tecnico"));
-    }
-
-    @Test
-    @DisplayName("Rechazar rol nulo")
-    void testRolNulo() {
-
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Avería",
-                        null));
-    }
-
-    @Test
-    @DisplayName("Rechazar rol sin permisos")
-    void testRolInvalido() {
-
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "Avería",
-                        "USUARIO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar ID igual a cero")
-    void testIdCero() {
-
-        assertFalse(
-                service.generarInforme(
-                        0,
-                        "2026-12-01",
-                        "Avería",
-                        "TECNICO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar ID negativo")
-    void testIdNegativo() {
-
-        assertFalse(
-                service.generarInforme(
-                        -1,
-                        "2026-12-01",
-                        "Avería",
-                        "TECNICO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar descripción nula")
-    void testDescripcionNula() {
-
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
                         null,
-                        "TECNICO"));
+                        "1",
+                        "1",
+                        "RX",
+                        "Texto",
+                        ""));
     }
 
     @Test
-    @DisplayName("Rechazar descripción vacía")
-    void testDescripcionVacia() {
+    void idPacienteInvalido() {
 
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
+                        "med",
+                        "abc",
+                        "1",
+                        "RX",
+                        "Texto",
+                        ""));
+    }
+
+    @Test
+    void idPruebaInvalido() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
+                        "med",
+                        "1",
+                        "-1",
+                        "RX",
+                        "Texto",
+                        ""));
+    }
+
+    @Test
+    void tipoPruebaVacio() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
+                        "med",
+                        "1",
+                        "1",
                         "",
-                        "TECNICO"));
+                        "Texto",
+                        ""));
     }
 
     @Test
-    @DisplayName("Rechazar descripción con espacios")
-    void testDescripcionEspacios() {
+    void contenidoVacio() {
 
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "2026-12-01",
-                        "     ",
-                        "TECNICO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar fecha inválida")
-    void testFechaInvalida() {
-
-        assertFalse(
-                service.generarInforme(
-                        1,
-                        "32-12-2026",
-                        "Avería",
-                        "TECNICO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar fecha vacía")
-    void testFechaVacia() {
-
-        assertFalse(
-                service.generarInforme(
-                        1,
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
+                        "med",
+                        "1",
+                        "1",
+                        "RX",
                         "",
-                        "Avería",
-                        "TECNICO"));
+                        ""));
     }
 
-    // ==========================
-    // consultarInforme
-    // ==========================
+    @Test
+    void imagenVacia() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.crearInforme(
+                        "med",
+                        "1",
+                        "1",
+                        "RX",
+                        "Texto",
+                        "img1,,img2"));
+    }
 
     @Test
-    @DisplayName("Consultar informe correctamente")
-    void testConsultarInformeCorrecto() {
+    void imagenesVaciasPermitidas() {
 
-        String respuesta =
-                service.consultarInforme(
-                        10,
-                        "ADMIN");
+        Informe informe =
+                servicio.crearInforme(
+                        "med",
+                        "1",
+                        "1",
+                        "RX",
+                        "Texto",
+                        "");
 
         assertTrue(
-                respuesta.contains(
-                        "Informe 10"));
+                informe.imagenes().isEmpty());
     }
 
     @Test
-    @DisplayName("Consultar informe con rol en minúsculas")
-    void testConsultarRolMinusculas() {
+    void consultarInformeExistente() {
 
-        String respuesta =
-                service.consultarInforme(
-                        10,
-                        "tecnico");
+        Informe informe =
+                servicio.crearInforme(
+                        "med",
+                        "1",
+                        "1",
+                        "RX",
+                        "Texto",
+                        "");
+
+        Optional<Informe> encontrado =
+                servicio.consultarInforme(
+                        informe.id());
 
         assertTrue(
-                respuesta.contains(
-                        "Informe 10"));
+                encontrado.isPresent());
     }
 
     @Test
-    @DisplayName("Consultar informe con rol inválido")
-    void testConsultarRolInvalido() {
+    void consultarInformeInexistente() {
 
-        String respuesta =
-                service.consultarInforme(
-                        10,
-                        "USUARIO");
-
-        assertEquals(
-                "Error de seguridad: Acceso denegado.",
-                respuesta);
+        assertTrue(
+                servicio.consultarInforme(999)
+                        .isEmpty());
     }
 
     @Test
-    @DisplayName("Consultar informe con rol nulo")
-    void testConsultarRolNulo() {
+    void consultarInformesPaciente() {
 
-        String respuesta =
-                service.consultarInforme(
-                        10,
-                        null);
+        servicio.crearInforme(
+                "med",
+                "1",
+                "10",
+                "RX",
+                "Uno",
+                "");
+
+        servicio.crearInforme(
+                "med",
+                "1",
+                "20",
+                "TAC",
+                "Dos",
+                "");
+
+        List<Informe> informes =
+                servicio.consultarInformesPaciente(
+                        1);
 
         assertEquals(
-                "Error de seguridad: Acceso denegado.",
-                respuesta);
+                2,
+                informes.size());
     }
 
     @Test
-    @DisplayName("Consultar informe con ID inválido")
-    void testConsultarIdInvalido() {
+    void consultarInformesPacienteSinInformes() {
 
-        String respuesta =
-                service.consultarInforme(
-                        -1,
-                        "ADMIN");
-
-        assertEquals(
-                "Error: ID de informe inválido.",
-                respuesta);
-    }
-
-    @Test
-    @DisplayName("Consultar informe con ID cero")
-    void testConsultarIdCero() {
-
-        String respuesta =
-                service.consultarInforme(
-                        0,
-                        "ADMIN");
-
-        assertEquals(
-                "Error: ID de informe inválido.",
-                respuesta);
+        assertTrue(
+                servicio.consultarInformesPaciente(7)
+                        .isEmpty());
     }
 }

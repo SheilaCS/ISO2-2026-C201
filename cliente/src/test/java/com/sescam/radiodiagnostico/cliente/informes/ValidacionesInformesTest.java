@@ -2,218 +2,81 @@ package com.sescam.radiodiagnostico.cliente.informes;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ValidacionesInformesTest {
 
-    // ==========================
-    // validarId
-    // ==========================
-
     @Test
-    @DisplayName("Aceptar ID positivo")
-    void testValidarIdCorrecto() {
+    void validarIdCorrecto() {
         assertTrue(
-                ValidacionesInformes.validarId("10"));
+                ValidacionesInformes.validarId("5"));
     }
 
     @Test
-    @DisplayName("Aceptar ID positivo con espacios")
-    void testValidarIdConEspacios() {
-        assertTrue(
-                ValidacionesInformes.validarId(" 10 "));
-    }
-
-    @Test
-    @DisplayName("Rechazar ID cero")
-    void testValidarIdCero() {
+    void validarIdCero() {
         assertFalse(
                 ValidacionesInformes.validarId("0"));
     }
 
     @Test
-    @DisplayName("Rechazar ID negativo")
-    void testValidarIdNegativo() {
+    void validarIdNegativo() {
         assertFalse(
                 ValidacionesInformes.validarId("-1"));
     }
 
     @Test
-    @DisplayName("Rechazar ID vacío")
-    void testValidarIdVacio() {
-        assertFalse(
-                ValidacionesInformes.validarId(""));
-    }
-
-    @Test
-    @DisplayName("Rechazar ID no numérico")
-    void testValidarIdTexto() {
+    void validarIdTexto() {
         assertFalse(
                 ValidacionesInformes.validarId("abc"));
     }
 
     @Test
-    @DisplayName("Rechazar ID nulo")
-    void testValidarIdNulo() {
+    void validarIdNull() {
         assertFalse(
                 ValidacionesInformes.validarId(null));
     }
 
-    // ==========================
-    // validarTexto
-    // ==========================
-
     @Test
-    @DisplayName("Aceptar texto válido")
-    void testValidarTextoCorrecto() {
+    void validarTextoCorrecto() {
         assertTrue(
-                ValidacionesInformes.validarTexto(
-                        "Fallo de calibración"));
+                ValidacionesInformes.validarTexto("Informe"));
     }
 
     @Test
-    @DisplayName("Aceptar texto con espacios")
-    void testValidarTextoConEspacios() {
-        assertTrue(
-                ValidacionesInformes.validarTexto(
-                        " Avería "));
-    }
-
-    @Test
-    @DisplayName("Rechazar texto vacío")
-    void testValidarTextoVacio() {
+    void validarTextoVacio() {
         assertFalse(
                 ValidacionesInformes.validarTexto(""));
     }
 
     @Test
-    @DisplayName("Rechazar texto con espacios")
-    void testValidarTextoEspacios() {
-        assertFalse(
-                ValidacionesInformes.validarTexto("   "));
-    }
-
-    @Test
-    @DisplayName("Rechazar texto nulo")
-    void testValidarTextoNulo() {
+    void validarTextoNull() {
         assertFalse(
                 ValidacionesInformes.validarTexto(null));
     }
 
-    // ==========================
-    // validarFecha
-    // ==========================
-
     @Test
-    @DisplayName("Aceptar fecha válida")
-    void testFechaValida() {
+    void imagenesVacias() {
         assertTrue(
-                ValidacionesInformes.validarFecha(
-                        "2026-12-01"));
+                ValidacionesInformes.validarImagenes(""));
     }
 
     @Test
-    @DisplayName("Aceptar fecha bisiesta válida")
-    void testFechaBisiesta() {
+    void imagenesNull() {
         assertTrue(
-                ValidacionesInformes.validarFecha(
-                        "2024-02-29"));
+                ValidacionesInformes.validarImagenes(null));
     }
 
     @Test
-    @DisplayName("Rechazar fecha inválida")
-    void testFechaInvalida() {
-        assertFalse(
-                ValidacionesInformes.validarFecha(
-                        "2026-15-40"));
-    }
-
-    @Test
-    @DisplayName("Rechazar formato incorrecto")
-    void testFechaFormatoIncorrecto() {
-        assertFalse(
-                ValidacionesInformes.validarFecha(
-                        "01/12/2026"));
-    }
-
-    @Test
-    @DisplayName("Rechazar fecha vacía")
-    void testFechaVacia() {
-        assertFalse(
-                ValidacionesInformes.validarFecha(""));
-    }
-
-    @Test
-    @DisplayName("Rechazar fecha nula")
-    void testFechaNula() {
-        assertFalse(
-                ValidacionesInformes.validarFecha(null));
-    }
-
-    @Test
-    @DisplayName("Aceptar fecha con espacios")
-    void testFechaConEspacios() {
+    void imagenesCorrectas() {
         assertTrue(
-                ValidacionesInformes.validarFecha(
-                        " 2026-12-01 "));
-    }
-
-    // ==========================
-    // tienePermiso
-    // ==========================
-
-    @Test
-    @DisplayName("Aceptar rol TECNICO")
-    void testPermisoTecnico() {
-        assertTrue(
-                ValidacionesInformes.tienePermiso(
-                        "TECNICO"));
+                ValidacionesInformes.validarImagenes(
+                        "img1,img2,img3"));
     }
 
     @Test
-    @DisplayName("Aceptar rol ADMIN")
-    void testPermisoAdmin() {
-        assertTrue(
-                ValidacionesInformes.tienePermiso(
-                        "ADMIN"));
-    }
-
-    @Test
-    @DisplayName("Aceptar rol en minúsculas")
-    void testPermisoMinusculas() {
-        assertTrue(
-                ValidacionesInformes.tienePermiso(
-                        "tecnico"));
-    }
-
-    @Test
-    @DisplayName("Aceptar rol con espacios")
-    void testPermisoConEspacios() {
-        assertTrue(
-                ValidacionesInformes.tienePermiso(
-                        "  admin  "));
-    }
-
-    @Test
-    @DisplayName("Rechazar rol distinto")
-    void testPermisoRolInvalido() {
+    void imagenesConHueco() {
         assertFalse(
-                ValidacionesInformes.tienePermiso(
-                        "USUARIO"));
-    }
-
-    @Test
-    @DisplayName("Rechazar rol vacío")
-    void testPermisoVacio() {
-        assertFalse(
-                ValidacionesInformes.tienePermiso(""));
-    }
-
-    @Test
-    @DisplayName("Rechazar rol nulo")
-    void testPermisoNulo() {
-        assertFalse(
-                ValidacionesInformes.tienePermiso(null));
+                ValidacionesInformes.validarImagenes(
+                        "img1,,img3"));
     }
 }
