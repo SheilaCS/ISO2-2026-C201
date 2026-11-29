@@ -1,115 +1,190 @@
 package com.sescam.radiodiagnostico.parametros;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Map;
+import java.util.Optional;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class ParametroServiceImplTest {
+public class ParametroServiceImplTest {
 
-    private ParametroServiceImpl service;
-
-    @BeforeEach
-    void setUp() {
-        service = new ParametroServiceImpl();
-    }
+    private final ParametroServiceImpl servicio =
+            new ParametroServiceImpl();
 
     @Test
-    @DisplayName("Guardar y recuperar parámetro")
+    @DisplayName("Guardar parametro correctamente")
     void testGuardarParametro() {
 
-        service.guardarParametro(
-                "MAX_PACIENTES",
-                "100");
+        servicio.guardarParametro(
+                CategoriaParametro.TIPO_PRUEBA,
+                "RM",
+                "Resonancia");
 
-        assertEquals(
-                "100",
-                service.obtenerParametro("MAX_PACIENTES"));
+        Optional<String> resultado =
+                servicio.obtenerParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "RM");
+
+        assertTrue(resultado.isPresent());
+        assertEquals("Resonancia", resultado.get());
     }
 
     @Test
-    @DisplayName("Recuperar parámetro inexistente")
-    void testParametroNoEncontrado() {
+    @DisplayName("Actualizar parametro existente")
+    void testActualizarParametro() {
+
+        servicio.guardarParametro(
+                CategoriaParametro.TIPO_PRUEBA,
+                "RM",
+                "Valor1");
+
+        servicio.guardarParametro(
+                CategoriaParametro.TIPO_PRUEBA,
+                "RM",
+                "Valor2");
 
         assertEquals(
-                "No encontrado",
-                service.obtenerParametro("INEXISTENTE"));
+                "Valor2",
+                servicio.obtenerParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "RM").get());
     }
 
     @Test
-    @DisplayName("No guardar clave nula")
+    @DisplayName("Rechazar categoria nula")
+    void testCategoriaNula() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.guardarParametro(
+                        null,
+                        "clave",
+                        "valor"));
+    }
+
+    @Test
+    @DisplayName("Rechazar clave nula")
     void testClaveNula() {
 
-        service.guardarParametro(
-                null,
-                "100");
-
-        assertEquals(
-                "No encontrado",
-                service.obtenerParametro(null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.guardarParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        null,
+                        "valor"));
     }
 
     @Test
-    @DisplayName("No guardar valor nulo")
+    @DisplayName("Rechazar clave vacia")
+    void testClaveVacia() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.guardarParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        " ",
+                        "valor"));
+    }
+
+    @Test
+    @DisplayName("Rechazar valor nulo")
     void testValorNulo() {
 
-        service.guardarParametro(
-                "MAX_PACIENTES",
-                null);
-
-        assertEquals(
-                "No encontrado",
-                service.obtenerParametro("MAX_PACIENTES"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.guardarParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "clave",
+                        null));
     }
 
     @Test
-    @DisplayName("No guardar clave y valor nulos")
-    void testClaveYValorNulos() {
+    @DisplayName("Rechazar valor vacio")
+    void testValorVacio() {
 
-        service.guardarParametro(
-                null,
-                null);
-
-        assertEquals(
-                "No encontrado",
-                service.obtenerParametro(null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> servicio.guardarParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "clave",
+                        " "));
     }
 
     @Test
-    @DisplayName("Sobrescribir parámetro existente")
-    void testSobrescribirParametro() {
+    @DisplayName("Obtener parametro inexistente")
+    void testParametroInexistente() {
 
-        service.guardarParametro(
-                "MAX_PACIENTES",
-                "100");
-
-        service.guardarParametro(
-                "MAX_PACIENTES",
-                "200");
-
-        assertEquals(
-                "200",
-                service.obtenerParametro("MAX_PACIENTES"));
+        assertTrue(
+                servicio.obtenerParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "NO_EXISTE")
+                        .isEmpty());
     }
 
     @Test
-    @DisplayName("Guardar varios parámetros")
-    void testGuardarVariosParametros() {
+    @DisplayName("Obtener parametro con categoria nula")
+    void testObtenerCategoriaNula() {
 
-        service.guardarParametro(
-                "MAX_PACIENTES",
-                "100");
+        assertTrue(
+                servicio.obtenerParametro(
+                        null,
+                        "clave")
+                        .isEmpty());
+    }
 
-        service.guardarParametro(
-                "TIEMPO_ESPERA",
-                "30");
+    @Test
+    @DisplayName("Obtener parametro con clave vacia")
+    void testObtenerClaveVacia() {
+
+        assertTrue(
+                servicio.obtenerParametro(
+                        CategoriaParametro.TIPO_PRUEBA,
+                        "")
+                        .isEmpty());
+    }
+
+    @Test
+    @DisplayName("Listar categoria vacia")
+    void testListarVacia() {
+
+        Map<String, String> resultado =
+                servicio.listarParametros(
+                        CategoriaParametro.TIPO_PRUEBA);
+
+        assertTrue(resultado.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Listar parametros ordenados")
+    void testListarOrdenados() {
+
+        servicio.guardarParametro(
+                CategoriaParametro.TIPO_PRUEBA,
+                "B",
+                "2");
+
+        servicio.guardarParametro(
+                CategoriaParametro.TIPO_PRUEBA,
+                "A",
+                "1");
+
+        Map<String, String> lista =
+                servicio.listarParametros(
+                        CategoriaParametro.TIPO_PRUEBA);
 
         assertEquals(
-                "100",
-                service.obtenerParametro("MAX_PACIENTES"));
+                java.util.List.of("A", "B"),
+                lista.keySet().stream().toList());
+    }
 
-        assertEquals(
-                "30",
-                service.obtenerParametro("TIEMPO_ESPERA"));
+    @Test
+    @DisplayName("Listar categoria nula")
+    void testListarCategoriaNula() {
+
+        assertTrue(
+                servicio.listarParametros(null)
+                        .isEmpty());
     }
 }
