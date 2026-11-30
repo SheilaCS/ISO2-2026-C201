@@ -154,7 +154,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 - [Issue #10 — Entregar Iteración 2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/issues/10).
 - [PR #57 — Integración de CDU2](https://github.com/SheilaCS/ISO2-2026-C201/pull/57).
-- [PR #XX — Corrección del CDU2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [PR #82 — Corrección del CDU2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/pull/82).
 - [Documentación de la iteración 2](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-02).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -350,7 +350,8 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 - [Issue #14 — Entregar Iteración 5 (RF17)](https://github.com/SheilaCS/ISO2-2026-C201/issues/14).
 - [PR #60 — Integración de CDU5](https://github.com/SheilaCS/ISO2-2026-C201/pull/60).
-- [PR #XX — Corrección del CDU5 (RF17)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [PR #69 — Cambios en el handler de parámetros](https://github.com/SheilaCS/ISO2-2026-C201/pull/69).
+- [PR #83 — Corrección del CDU5 (RF17)](https://github.com/SheilaCS/ISO2-2026-C201/pull/83).
 - [Documentación de la iteración 5](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-05).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -458,7 +459,8 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 - [Issue #17 — Entregar Iteración 8 (RF09)](https://github.com/SheilaCS/ISO2-2026-C201/issues/17).
 - [PR #61 — Integración de CDU8](https://github.com/SheilaCS/ISO2-2026-C201/pull/61).
-- [PR #XX — Corrección del CDU8 (RF09)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [PR #84 — Corrección del CDU8 (RF09)](https://github.com/SheilaCS/ISO2-2026-C201/pull/84).
+- [PR #87 — Mejora de cobertura de las pruebas de informes](https://github.com/SheilaCS/ISO2-2026-C201/pull/87).
 - [Documentación de la iteración 8](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-08).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -554,69 +556,63 @@ Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMIN
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
 
-## Iteración 11 — CDU11: Gestionar calidad y seguridad (RF18)
+## Iteración 11 — CDU11: Auditoría de actividades y accesos (RF19)
+
+### Corrección del requisito
+
+**Decisión:** asociar el CDU11 al RF19 (Auditoría de actividades y accesos a datos clínicos) y no al RF18. Se elimina del CDU11 la gestión propia de roles y permisos (`verificarPermiso` y sus reglas fijas), y se utilizan los roles y permisos del CDU10.
+
+**Justificación:** el RF18 (Gestionar roles y permisos) corresponde al CDU10 de la Iteración 10. Mantener reglas de permisos propias en el CDU11 duplicaba esa funcionalidad y podía dar resultados distintos. Según la página "Requisitos y casos de uso", el RF19 depende del RF18 porque necesita saber quién accede y con qué rol.
 
 ### Servicio y almacenamiento
 
-**Decisión:** definir el contrato en `ISeguridadService`, implementado por `SeguridadServiceImpl`. El servicio gestiona las reglas de control de acceso (RBAC) y almacena los registros de auditoría en memoria mediante una lista de textos.
+**Decisión:** definir el contrato en `ISeguridadService`, implementado por `SeguridadServiceImpl`. El servicio recibe un `IRolesService` (CDU10) en su constructor y almacena los registros de auditoría en memoria. Cada registro incluye la fecha y hora, el usuario, su rol, la acción y los detalles.
 
-**Justificación:** el objetivo del CDU11 es fijar la lógica de seguridad y la trazabilidad de las acciones. Al igual que en el resto del proyecto, no se utiliza una base de datos real en esta fase, sino estructuras en memoria que posteriormente podrán ser sustituidas por repositorios.
+**Justificación:** seguir la misma estructura que el resto de casos de uso y mantener los datos en memoria sin incorporar una base de datos. Recibir el servicio de roles por el constructor permite probar el servicio con un servicio de roles simulado.
 
-### Reglas de negocio y seguridad
+### Reglas de negocio
 
-**Decisión:** aplicar las siguientes reglas de control de acceso y calidad.
+**Decisión:** aplicar las siguientes reglas:
 
-- **Seguridad (Control de acceso):** La acción `GESTIONAR_USUARIOS` está reservada exclusivamente al rol `ADMINISTRADOR`. El rol debe compararse tras aplicar `trim()` y `toUpperCase()`.
-- **Seguridad (Privacidad):** Para la acción `VER_HISTORIAL`, un usuario con rol `PACIENTE` solo tendrá permitido el acceso a su propio historial (simulado en esta fase).
-- **Calidad (Trazabilidad):** Todas las peticiones, tanto si son concedidas como denegadas, deben registrarse obligatoriamente en un log de auditoría mediante `registrarAuditoria(...)`.
-- **Formato del log:** Cada registro de auditoría debe incluir la marca temporal exacta (`LocalDateTime.now()`), el usuario, la acción realizada y el resultado (permitido/denegado).
-- **Consulta de logs:** Solo el rol `ADMINISTRADOR` tiene permiso para consultar los logs del sistema.
+- El usuario de cada registro es siempre el usuario autenticado, nunca un dato enviado por el cliente.
+- El rol de cada registro se obtiene del servicio de roles del CDU10. Si el usuario no tiene rol, se registra como `DESCONOCIDO`.
+- Solo los usuarios con el permiso `CONSULTAR_AUDITORIA` pueden consultar la auditoría.
+- Las consultas a la auditoría, tanto permitidas como denegadas, también quedan registradas.
+- No se puede registrar una acción vacía.
 
-**Justificación:** garantizar la integridad y confidencialidad de los datos clínicos, cumpliendo con los requisitos de seguridad y calidad exigidos en el proyecto.
+**Justificación:** garantizar la trazabilidad de los accesos y evitar que un cliente manipulado pueda registrar acciones en nombre de otro usuario o consultar la auditoría indicando un rol falso.
 
-### Comunicación entre cliente y servidor
+### Comunicación y permisos
 
-**Decisión:** comunicar el cliente y el servidor mediante HTTP. El cliente utiliza `SeguridadHttpClient` y el servidor `SeguridadHttpHandler`, que escucha en `127.0.0.1`, puerto 8087 (para evitar conflictos con el 8084 de parámetros y el 8085 de informes). La verificación se expone en `/seguridad/verificar` (POST) y la consulta de logs en `/seguridad/logs` (GET), con formularios codificados en UTF-8.
+**Decisión:** comunicar `SeguridadHttpClient` con `SeguridadHttpHandler` mediante HTTP, en `127.0.0.1`, puerto 8087, con formularios codificados en UTF-8. Las operaciones son `GET /seguridad`, `POST /seguridad/registrar` y `GET /seguridad/logs`. El servidor autentica con HTTP Basic mediante el servicio del CDU1: responde 401 ante credenciales inválidas y 403 sin el permiso `CONSULTAR_AUDITORIA`.
 
-**Justificación:** mantener la misma arquitectura de comunicación que el resto de módulos del sistema.
-
-### Validación en cliente y servidor
-
-**Decisión:** el cliente comprueba que los campos no estén vacíos antes de enviar la petición. Sin embargo, el servidor (`SeguridadServiceImpl`) repite y centraliza toda la lógica de validación de roles y permisos.
-
-**Justificación:** aunque el cliente valide para dar una respuesta rápida, el control de seguridad real y la auditoría deben residir siempre en el servidor, ya que un cliente manipulado podría intentar saltarse las restricciones.
+**Justificación:** comprobar el permiso, y no un rol fijo, mantiene la misma pauta que el CDU10. En la primera versión, el rol se recibía como parámetro del cliente, por lo que cualquier usuario podía consultar la auditoría indicando `ADMINISTRADOR`.
 
 ### Interfaz del cliente
 
-**Decisión:** construir `SeguridadGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, formulario `GridLayout(3, 2)` con los campos `Usuario`, `Rol` y `Acción`, y dos botones `Verificar Permiso` y `Ver Logs`. El resultado se muestra en un `JTextArea` no editable. `SeguridadGUI(SeguridadHttpClient)` permite inyectar un cliente simulado para las pruebas.
+**Decisión:** construir `SeguridadGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, formulario `GridLayout(4, 2)` con los campos `Usuario`, `Contraseña`, `Acción a registrar` y `Detalles`, y dos botones `Registrar acción` y `Ver auditoría`. El resultado se muestra en un `JTextArea` no editable. `SeguridadGUI(SeguridadHttpClient)` permite inyectar un cliente simulado para las pruebas.
 
 **Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing del proyecto.
 
-### Organización de las pruebas
+### Alcance
 
-**Decisión:** mantener las pruebas en `src/test/java` de cada módulo y dentro del mismo paquete que la clase probada para facilitar la trazabilidad entre código de producción y código de prueba.
+**Decisión:** en esta iteración, el servidor de auditoría utiliza su propia instancia en memoria del servicio de roles. Los cambios realizados desde la pantalla de Gestión de roles (CDU10) no se reflejan en él. Los demás servidores tampoco registran todavía sus accesos en la auditoría.
 
-- El servicio se prueba verificando los distintos niveles de acceso según el rol del usuario y las acciones solicitadas.
-- El servicio también se prueba validando el registro y recuperación de auditorías de seguridad.
-- El servidor HTTP se prueba arrancándolo sobre un puerto libre y realizando peticiones HTTP reales mediante GET y POST.
-- El cliente HTTP se prueba mediante un servidor simulado que permite validar las peticiones enviadas sin depender de servicios externos.
-- La interfaz gráfica se prueba utilizando clientes simulados para aislar la lógica de presentación y comprobar la gestión de resultados y errores.
-- Se verifican tanto los escenarios de acceso autorizado como los intentos de acceso denegado y los errores de comunicación.
-- Los casos de prueba se diseñan utilizando clases de equivalencia, valores límite y conjetura de errores. La tabla de casos se encuentra en la wiki, apartado "Testing".
+**Justificación:** igual que en el CDU10, conectar los servidores con la gestión de roles y con la auditoría afectaría a todos los casos de uso ya integrados. Se abordará en una iteración posterior.
 
-**Resultado:**
+### Pruebas
 
-Se ejecutaron correctamente **36 pruebas automatizadas**:
+**Decisión:** mantener las pruebas en `src/test/java`, con `@DisplayName` en español y la estructura preparar, ejecutar y comprobar. Los casos se diseñan con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 11", apartado "Pruebas".
 
-- **Servidor:** 22 pruebas.
-- **Cliente:** 14 pruebas.
+Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMINISTRATIVO` reciben 403 al consultar la auditoría y que el intento queda registrado. También se comprueba que, al conceder `CONSULTAR_AUDITORIA` a otro rol, este obtiene acceso.
 
-La ejecución de `mvn clean verify` finaliza correctamente, sin errores, fallos ni pruebas omitidas.
+**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
 
 ### Trazabilidad
 
-- [Issue #72 — Entregar Iteración 11 (RF18)](https://github.com/SheilaCS/ISO2-2026-C201/issues/72). 
-- [PR #20 — Integración de CDU11](https://github.com/SheilaCS/ISO2-2026-C201/pull/20). 
+- [Issue #20 — Entregar Iteración 11 (RF19)](https://github.com/SheilaCS/ISO2-2026-C201/issues/20).
+- [PR #72 — Integración de CDU11](https://github.com/SheilaCS/ISO2-2026-C201/pull/72).
+- [PR #81 — Corrección del CDU11 (RF19)](https://github.com/SheilaCS/ISO2-2026-C201/pull/81).
 - [Documentación de la iteración 11](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-11).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -718,8 +714,9 @@ Las citas canceladas no cuentan como activas. Si una solicitud tiene varias cita
 
 ### Trazabilidad
 
-- [Issue #XX — CDU14: Entregar Iteración 14 (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/issues/XX).
-- [PR #XX — CDU14: Consultar el estado de solicitudes y agendas (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [Issue #23 — CDU14: Entregar Iteración 14 (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/issues/23).
+- [PR #85 — CDU14: Consultar el estado de solicitudes y agendas (RF08)](https://github.com/SheilaCS/ISO2-2026-C201/pull/85).
+- [PR #88 — Pruebas del CDU14](https://github.com/SheilaCS/ISO2-2026-C201/pull/88).
 - [Documentación de la iteración 14](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-14).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
