@@ -106,7 +106,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Decisión:** corregir el CDU2 para que cumpla el RF06: la solicitud incluye la indicación clínica y la justificación, se guarda y se puede consultar, el servidor valida el paciente y responde con códigos HTTP de error, y solo pueden solicitar pruebas los usuarios con el permiso `SOLICITAR_PRUEBAS` del CDU10.
 
-**Justificación:** el enunciado pide la solicitud "con indicación clínica, justificación y nivel de prioridad". La primera versión no recogía la indicación ni la justificación, no guardaba las solicitudes (la consulta devolvía un texto fijo), aceptaba un paciente vacío y respondía 200 ante datos incorrectos.
+**Justificación:** el enunciado pide la solicitud "con indicación clínica, justificación y nivel de prioridad". La primera versión no recogía la indicación ni la justificación, no guardaba las solicitudes (la consulta devolvía un texto fijo), aceptaba un paciente vacío y respondía 200 ante datos incorrectos. Al estar la pull request todavía abierta no hemos requerido a una rama Bug Fix, ya que hemos hecho un commit dentro de ls misma PR para corregir los requisitos que no se cumplían.
 
 ### Servicio y almacenamiento
 
@@ -303,7 +303,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Decisión:** corregir el CDU5 para que los parámetros se organicen por las categorías del RF17, el servidor responda con códigos HTTP de error y solo puedan modificar la configuración los usuarios con el permiso `CONFIGURAR_PARAMETROS` del CDU10.
 
-**Justificación:** en la primera versión cualquier usuario podía modificar la configuración, el servidor respondía "guardado correctamente" aunque no guardara nada, aceptaba claves vacías y respondía 200 al consultar un parámetro inexistente. La dependencia con el RF18 ya se puede cumplir porque el CDU10 está integrado.
+**Justificación:** en la primera versión cualquier usuario podía modificar la configuración, el servidor respondía "guardado correctamente" aunque no guardara nada, aceptaba claves vacías y respondía 200 al consultar un parámetro inexistente. La dependencia con el RF18 ya se puede cumplir porque el CDU10 está integrado. Esta corrección se hizo en la misma pull request ya que todavía no se había integrado en develop, por lo que consideramos que era más eficiente que abrir una rama de Bug Fix. 
 
 ### Servicio y almacenamiento
 
@@ -445,9 +445,10 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 ### Corrección del caso de uso
 
-**Decisión:** rehacer el CDU8 para que implemente el RF09 (crear y consultar informes e imágenes de pacientes, actor médico). Se elimina la versión anterior de informes de mantenimiento de equipos.
+**Decisión:** rehacer el CDU8 para que implemente el RF09 (crear y consultar informes e imágenes de pacientes, actor médico). Se elimina la versión anterior de informes de mantenimiento de equipos. La corrección del código integra las dependencias con otros casos de uso para conseguir una funcionalidad correcta.
 
 **Justificación:** la primera versión implementaba informes de mantenimiento de equipos, que no corresponden a ningún requisito funcional del enunciado, solo admitía los roles `TECNICO` y `ADMIN`, que no existen en el sistema, y dejaba fuera al médico, que es el actor del RF09. Además, el rol lo enviaba el cliente, por lo que cualquier usuario podía acceder indicando `ADMIN`.
+Además de implementar la gestión de roles, se lleva a cabo una integración de dependencias. Esta nueva versión del código se implementó en la misma pull request que la versión anterior, por ese motivo no se creó una nueva rama Bug Fix, ya que consideramos que era más sencillo y eficiente hacer el commit con las nuevas modificaciones dentro de la misma PR.
 
 ### Servicio y almacenamiento
 
