@@ -397,6 +397,48 @@ Los horarios se guardan en memoria.
 - [Documentación de la iteración 6](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-06).
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
+## Iteración 7 — CDU7: Registrar realización e incidencias (RF10)
+
+### Servicio y almacenamiento
+
+**Decisión:** separar la comunicación HTTP (`RealizacionHttpServer`), la lógica de negocio (`RealizacionServiceImpl`) y la consulta de citas (`ProveedorRealizacionHttp`), utilizando sus interfaces correspondientes.
+
+Las realizaciones se representan mediante el record `RealizacionPrueba` y se almacenan en memoria, identificadas por UUID y asociadas a una cita y una solicitud.
+
+**Justificación:** mantener las responsabilidades separadas y facilitar las pruebas sin añadir una base de datos.
+
+### Reglas de negocio
+
+**Decisión:** exigir identificadores positivos, fecha no futura y al menos observaciones o una incidencia. Comprobar que la cita existe, corresponde a la solicitud y no tiene otra realización registrada.
+
+El estado será `REALIZADA` o `REALIZADA_CON_INCIDENCIA`, según exista una incidencia.
+
+### Comunicación y acceso
+
+**Decisión:** utilizar formularios HTTP codificados en UTF-8 y el puerto predeterminado 8086, configurable mediante `realizacion.puerto`.
+
+La autenticación utiliza HTTP Basic y el servicio del CDU1. El acceso queda reservado al rol `MEDICO`, con respuestas 401 ante credenciales inválidas y 403 ante roles no autorizados.
+
+El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo puerto predeterminado es 8080.
+
+### Cliente
+
+**Decisión:** separar la pantalla Swing, las validaciones y las peticiones HTTP. Ejecutar las peticiones mediante `SwingWorker` para mantener la ventana disponible.
+
+### Pruebas y revisión
+
+**Decisión:** utilizar JUnit Jupiter, `@DisplayName` y pruebas de servicio, comunicación HTTP, validaciones y pantalla.
+
+**Resultados documentados:** 14 pruebas del servidor y 6 del cliente superadas. Cobertura de líneas del 88,73 % en el servidor y del 92,19 % en el cliente.
+
+**Observación de revisión:** se detectó que una cita cancelada podía registrarse como realizada; su corrección debe verificarse antes de considerar resuelta esta observación.
+
+### Trazabilidad
+
+- [Issue #16 — Iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/issues/16).
+- [PR #67](https://github.com/SheilaCS/ISO2-2026-C201/pull/67).
+- [Wiki de la iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-07).
+
 
 ## Iteración 8 — CDU8: Crear y consultar informes e imágenes (RF09)
 
