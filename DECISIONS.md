@@ -830,6 +830,79 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 
 
+## Iteración 16 — CDU16: Prescribir seguimientos periódicos (RF07)
+
+### Necesidad de nuevas citas
+
+**Decisión:** al prescribir un seguimiento, el sistema calcula la fecha prevista de cada revisión y crea en el CDU2 una solicitud por revisión. Esas solicitudes son la "necesidad de nuevas citas" del RF07: aparecen como pendientes de cita (CDU14) y el personal administrativo las cita con el CDU3, como cualquier otra solicitud. La justificación de cada solicitud indica el seguimiento, el número de revisión y su fecha prevista, por ejemplo: "Seguimiento 1: revisión 2 de 4, prevista para 2027-07-15".
+
+**Justificación:** el RF07 depende del RF06 y del RF13. Reutilizar la solicitud del CDU2 permite que las revisiones sigan el mismo circuito de citación que el resto de pruebas, sin añadir operaciones al CDU2 ni al CDU3. Crear directamente las citas obligaría a elegir hora y sala en nombre del personal administrativo.
+
+### Acceso a las solicitudes mediante una interfaz
+
+**Decisión:** el servicio no accede directamente a la lógica del CDU2. Utiliza la interfaz `IGeneradorSolicitudes` y su implementación `GeneradorSolicitudesHttp`, que llama a `POST /solicitudes/crear` del servidor de solicitudes (puerto 8083, propiedad `solicitudes.puerto`). Reenvía las credenciales del médico, de modo que el CDU2 aplica su propio control de acceso y registra al médico como autor de la solicitud.
+
+**Justificación:** cumple el criterio de integración por interfaz del plan de calidad, con la misma pauta que el CDU14, y permite probar `SeguimientosServiceImpl` con un generador falso.
+
+### Servicio y almacenamiento
+
+**Decisión:** definir el contrato en `ISeguimientosService`, implementado por `SeguimientosServiceImpl`. Cada seguimiento se representa con el record `Seguimiento` y cada revisión con el record `Revision` (número, fecha prevista y solicitud generada). Los seguimientos se guardan en memoria mediante `RepositorioSeguimientos` y `RepositorioSeguimientosEnMemoria`. Los errores se comunican con `SeguimientosException`, cuyos códigos son `DATOS_INVALIDOS`, `NO_ENCONTRADO`, `OPERACION_NO_PERMITIDA` y `SERVICIO_NO_DISPONIBLE`. La prioridad reutiliza el enum `Prioridad` del CDU2. El servicio recibe un `Clock` para que las pruebas usen una fecha fija.
+
+**Justificación:** seguir la misma estructura que el resto de casos de uso y mantener los datos en memoria sin incorporar una base de datos.
+
+### Reglas de negocio
+
+**Decisión:** aplicar las siguientes reglas:
+
+- El ID de paciente debe ser un entero mayor que 0.
+- El tipo de prueba (máximo 100 caracteres) y la indicación clínica (máximo 500) son obligatorios.
+- La prioridad debe ser `URGENTE`, `PREFERENTE` u `ORDINARIO`, sin distinguir mayúsculas.
+- Los meses entre revisiones deben estar entre 1 y 24, y el número de revisiones entre 1 y 12.
+- La primera revisión debe tener el formato AAAA-MM-DD, no puede ser anterior a hoy ni posterior a dentro de 365 días.
+- Las fechas se calculan sumando meses a la primera revisión, de modo que el ajuste de fin de mes no se arrastra (31 de enero, 28 de febrero, 31 de marzo).
+- Un paciente no puede tener dos seguimientos activos del mismo tipo de prueba. Un seguimiento está activo mientras su última revisión no haya pasado.
+- El médico del seguimiento es siempre el usuario autenticado.
+- Solo el médico que prescribió el seguimiento puede generar sus solicitudes pendientes.
+
+**Justificación:** evitar seguimientos sin información clínica útil o con periodicidades sin sentido, impedir duplicados y garantizar la trazabilidad de quién prescribe cada seguimiento.
+
+### Fallos del servidor de solicitudes
+
+**Decisión:** si el CDU2 no responde o rechaza una solicitud, el seguimiento se guarda igualmente y las revisiones sin solicitud quedan "pendientes de generar". La generación se detiene en el primer fallo. El médico puede reintentarlo con `POST /seguimientos/{id}/generar`, que responde 503 si el CDU2 sigue sin estar disponible. Las escrituras se serializan para no duplicar seguimientos ni solicitudes.
+
+**Justificación:** no perder la prescripción del médico por una caída temporal de otro servidor, y no crear dos veces la misma solicitud.
+
+### Comunicación y permisos
+
+**Decisión:** comunicar `SeguimientosHttpClient` con `GestionSeguimientosHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8095, configurable con la propiedad `seguimientos.puerto`. Las operaciones son `POST /seguimientos`, `GET /seguimientos?id=`, `GET /seguimientos?paciente=` y `POST /seguimientos/{id}/generar`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `SOLICITAR_PRUEBAS` del CDU10. Responde 400 ante datos incorrectos, 401 ante credenciales inválidas, 403 sin el permiso, 404 si el seguimiento no existe, 409 si se incumple una regla de negocio y 503 si el servidor de solicitudes no está disponible.
+
+**Justificación:** prescribir un seguimiento es prescribir pruebas, por lo que se usa el mismo permiso que el CDU2 y el CDU14 en lugar de añadir uno nuevo al CDU10. Se usa el puerto 8095 porque del 8080 al 8094 ya los usan otros módulos.
+
+### Interfaz del cliente
+
+**Decisión:** construir `GestionSeguimientosGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, con los campos `Usuario`, `Contraseña`, `ID paciente`, `Tipo de prueba`, `Indicación clínica`, `Prioridad` (lista desplegable), `Primera revisión`, `Meses entre revisiones` y `Número de revisiones` (selectores numéricos) e `ID seguimiento`, y los botones `Prescribir seguimiento`, `Consultar seguimiento`, `Generar solicitudes pendientes` y `Seguimientos del paciente`. `ValidacionesSeguimientos` comprueba los datos antes de enviarlos. `GestionSeguimientosGUI(SeguimientosHttpClient)` permite inyectar el cliente en las pruebas.
+
+**Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing. Los selectores numéricos evitan escribir periodicidades fuera de rango.
+
+### Alcance
+
+**Decisión:** no se comprueba que el paciente exista en el CDU4. Al no existir en el CDU2 una operación para anular solicitudes, no se ofrece cancelar un seguimiento: sus solicitudes ya creadas seguirían pendientes de cita.
+
+**Justificación:** conectar con el CDU4 o añadir la anulación al CDU2 obligaría a modificar módulos ya integrados (RNF-MAN-07). Se deja como mejora para una iteración posterior. La consulta del seguimiento por parte del paciente corresponde al CDU17 (RF22), que podrá usar `GET /seguimientos?paciente=`.
+
+### Pruebas
+
+**Decisión:** mantener las pruebas en `src/test/java` de cada módulo, en el mismo paquete que la clase probada, con clases de equivalencia, valores límite y conjetura de errores, mediante `@ParameterizedTest` y `assertThrows`. El servicio se prueba con un generador falso y una fecha fija; el generador, con un servidor de solicitudes falso y con el servidor real del CDU2; el servidor HTTP, arrancándolo en un puerto libre, con pruebas de acceso no autorizado y una prueba de extremo a extremo con el servidor real del CDU2. La tabla de casos está en la wiki, página "Iteración 16", apartado "Pruebas".
+
+**Resultado:** 145 pruebas: 108 del servidor y 37 del cliente.
+
+### Trazabilidad
+
+- [Documentación de la iteración 16](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-16).
+
+La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
+
+
 ## Iteración 18 — CDU18: Comunicar incidencias y responder encuestas de satisfacción (RF05)
 
 ### Acceso a los datos mediante una interfaz
