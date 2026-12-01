@@ -591,6 +591,21 @@ Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMIN
 
 **Resultado:** 52 pruebas superadas: 34 del servidor y 18 del cliente.
 
+### Casos de prueba con clases de equivalencia y pairwise
+
+**Fecha:** 01/12/2026
+
+**Decisión:** aplicar a las operaciones `cambiarRol` y `concederPermiso`/`retirarPermiso` el criterio de pairwise fijado en la sección «Pruebas — Combinación de valores de prueba»: los valores válidos se combinan por pairwise y cada valor no válido se prueba por separado.
+
+| Operación | Combinaciones válidas | Casos pairwise | Casos de error | Total |
+|---|---:|---:|---:|---:|
+| `cambiarRol` | 16 | 8 | 6 | 14 |
+| `concederPermiso` / `retirarPermiso` | 16 | 8 | 3 | 11 |
+
+Las pruebas existentes cubrían los casos de error, pero no las combinaciones válidas. Se corrige en la rama `hotfix/tests-pairwise-cdu10`, que **solo añade pruebas** (`RolesServiceImplPairwiseTest`, 25 casos parametrizados) y no modifica el código de producción.
+
+**Resultado:** 25 pruebas nuevas superadas. Las tablas de clases de equivalencia y de casos están en la wiki, página «Iteración 10».
+
 ### Trazabilidad
 
 - [Issue #19 — Entregar Iteración 10 (RF18)](https://github.com/SheilaCS/ISO2-2026-C201/issues/19).
