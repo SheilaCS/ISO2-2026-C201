@@ -8,6 +8,12 @@ import org.junit.jupiter.api.DisplayName;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Pruebas unitarias de la Iteracion 3 - RF13.
@@ -479,4 +485,49 @@ public class GestionCitasServiceTest {
         assertFalse(servicio.cancelarCita(999));
     }
 
+    // ==========================================
+    // PAIRWISE (ITERACION 3) - ASIGNAR CITA
+    // ==========================================
+
+    // Hora de un momento con el formato HH:mm que espera el servicio
+    private String horaTexto(LocalDateTime momento) {
+        return momento.toLocalTime()
+                .format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+
+    @ParameterizedTest(name = "pairwise caso {0}: solicitud={1}, paciente={2}, justo en el futuro={3}")
+    @MethodSource("casosPairwiseAsignarValidos")
+    @DisplayName("Asignar cita: las combinaciones válidas pairwise se asignan")
+    public void testAsignarCitaPairwiseValida(int caso, int idSolicitud,
+            int idPaciente, boolean enUnMinuto) {
+
+        // Preparar: mañana a las 10:00 o dentro de un minuto
+        LocalDateTime momento = enUnMinuto
+                ? LocalDateTime.now().plusMinutes(1)
+                : LocalDate.now().plusDays(1).atTime(10, 0);
+
+        // Ejecutar
+        boolean resultado = servicio.asignarCita(idSolicitud, idPaciente,
+                momento.toLocalDate().toString(), horaTexto(momento));
+
+        // Comprobar
+        assertTrue(resultado);
+    }
+
+    static Stream<Arguments> casosPairwiseAsignarValidos() {
+        return Stream.of(
+                Arguments.of(1, 25, 15, false),
+                Arguments.of(2, 1, 1, false),
+                Arguments.of(3, 1, 15, true),
+                Arguments.of(4, 25, 1, true));
+    }
+
+    @Test
+    @DisplayName("Rechazar una cita un minuto en el pasado (valor limite)")
+    public void testAsignarUnMinutoEnElPasado() {
+        LocalDateTime momento = LocalDateTime.now().minusMinutes(1);
+
+        assertFalse(servicio.asignarCita(1, 1,
+                momento.toLocalDate().toString(), horaTexto(momento)));
+    }
 }

@@ -11,6 +11,9 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -400,5 +403,45 @@ class ListaEsperaServiceImplTest {
                         resultado.getMensaje()),
                 () -> assertEquals(4, servicio.consultarListaEspera().size())
         );
+    }
+
+    // ------------------------------------
+    // PAIRWISE (ITERACION 15) - ASIGNAR HUECO
+    // ------------------------------------
+
+    @ParameterizedTest(name = "pairwise caso {0}: fecha={1}, inicio={2}, medico={3}")
+    @MethodSource("casosPairwiseAsignarHuecoValidos")
+    @DisplayName("Asignar hueco: las combinaciones válidas pairwise se asignan")
+    void asignarHuecoPairwiseValido(int caso, LocalDate fecha,
+            LocalTime inicio, int idMedico) {
+
+        // Preparar: un hueco libre con los valores del caso
+        proveedor.agregarHueco(new Hueco(
+                idMedico, fecha, inicio, inicio.plusHours(1)));
+
+        // Ejecutar: la solicitud 3 existe y es del paciente 13
+        ResultadoOperacion resultado =
+                servicio.asignarHueco(3, idMedico, fecha, inicio);
+
+        // Comprobar
+        assertAll(
+                () -> assertTrue(resultado.isCorrecto()),
+                () -> assertEquals("Cita asignada correctamente.",
+                        resultado.getMensaje()),
+                () -> assertEquals(List.of("3/13/" + fecha + "/" + inicio),
+                        asignaciones)
+        );
+    }
+
+    static Stream<Arguments> casosPairwiseAsignarHuecoValidos() {
+        LocalTime primero = LocalTime.of(8, 0);
+        LocalTime ultimo = LocalTime.of(19, 0);
+        LocalDate bisiesto = LocalDate.of(2028, 2, 29);
+        LocalDate dia = LocalDate.of(2026, 12, 1);
+        return Stream.of(
+                Arguments.of(1, bisiesto, ultimo, 7),
+                Arguments.of(2, dia, primero, 7),
+                Arguments.of(3, dia, ultimo, 1),
+                Arguments.of(4, bisiesto, primero, 1));
     }
 }

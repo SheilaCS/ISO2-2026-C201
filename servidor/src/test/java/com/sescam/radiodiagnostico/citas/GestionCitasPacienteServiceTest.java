@@ -7,6 +7,10 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -740,5 +744,39 @@ public class GestionCitasPacienteServiceTest {
                         + "la cita no existe o no pertenece a este "
                         + "paciente", ajena.getMensaje())
         );
+    }
+
+    // -----------------------------------------
+    // PAIRWISE (ITERACION 9) - SOLICITAR CAMBIO
+    // -----------------------------------------
+
+    @ParameterizedTest(name = "pairwise caso {0}: motivo de {1} car., cita confirmada={2}")
+    @MethodSource("casosPairwiseCambioValidos")
+    @DisplayName("Solicitar cambio: las combinaciones válidas pairwise se registran")
+    public void testSolicitarCambioPairwiseValido(int caso,
+            int longitudMotivo, boolean confirmada) {
+
+        // Preparar: la cita 1 esta programada o confirmada
+        if (confirmada) {
+            assertTrue(confirmar(1, 1));
+        }
+
+        // Ejecutar
+        boolean resultado = cambio(1, 1, "a".repeat(longitudMotivo));
+
+        // Comprobar
+        assertAll(
+                () -> assertTrue(resultado),
+                () -> assertTrue(servicio.listarCitasPaciente(1)
+                        .contains("CAMBIO_SOLICITADO"))
+        );
+    }
+
+    static Stream<Arguments> casosPairwiseCambioValidos() {
+        return Stream.of(
+                Arguments.of(1, 1, false),
+                Arguments.of(2, 200, true),
+                Arguments.of(3, 1, true),
+                Arguments.of(4, 200, false));
     }
 }
