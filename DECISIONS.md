@@ -997,3 +997,84 @@ La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores n
 - [Rama de desarrollo de CDU18](https://github.com/SheilaCS/ISO2-2026-C201/tree/feature/cdu18-encuestas).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
+
+
+## Liberación v1.0.0 (MVP)
+
+### Numeración de la primera versión liberada
+
+**Fecha:** 30/11/2026 · **Acta:** 30/11
+
+**Contexto:** lo habitual en un producto todavía en construcción sería numerar la primera versión como 0.x (por ejemplo, 0.1.0).
+
+**Decisión:** numerar este MVP como **1.0.0**, tras consultarlo con el profesorado. No se crea la etiqueta v0.1.0: la primera versión liberada es la v1.0.0.
+
+**Justificación:** la liberación recoge un conjunto funcional completo, supera la auditoría y es la primera línea base autorizada por el CCB.
+
+**Resultado:** el POM padre se libera como 1.0.0 y los módulos `servidor` y `cliente` como 1.14.0, siguiendo la regla de versionado del plan. La etiqueta `v1.0.0` se crea sobre el commit de fusión de la PR #92, y la GitHub Release «Version 1.0.0 (MVP)» incluye `servidor-1.14.0.jar` y `cliente-1.14.0.jar`. Después de liberar, `main` se fusionó en `develop` (PR #95) y `develop` pasó a 1.1.0-SNAPSHOT (módulos 1.15.0-SNAPSHOT).
+
+### Trazabilidad
+
+- [Release v1.0.0](https://github.com/SheilaCS/ISO2-2026-C201/releases/tag/v1.0.0).
+- [PR #92 — Liberación de la v1.0.0](https://github.com/SheilaCS/ISO2-2026-C201/pull/92) y [PR #95 — `main` en `develop`](https://github.com/SheilaCS/ISO2-2026-C201/pull/95).
+- [Informe de auditoría de la v1.0.0](https://github.com/SheilaCS/ISO2-2026-C201/blob/2df59b9c042d51317206f5bc11cae7957c302ce7/Plantilla_Trabajo_Auditori%CC%81a_ISOii_v2_0-2.pdf).
+
+
+
+
+## Pruebas — Combinación de valores de prueba (pairwise) y revisión de la cobertura de la v1.0.0
+
+### Criterio de combinación de los valores de prueba
+
+**Fecha:** 01/12/2026 · **Iteraciones:** 3, 6, 9, 12, 15 y 18
+
+**Decisión:** usar **pairwise (todos los pares)** para las operaciones principales de las iteraciones 3, 6, 9, 12, 15 y 18 (`asignarCita`, `crearHorario`, `solicitarCambioCita`, `consultarHistorial`, `asignarHueco` y `responderEncuesta`).
+
+**Motivos:**
+
+- Probar todas las combinaciones (producto cartesiano) es inviable: en estas operaciones salen entre 48 y 240 casos por operación.
+- El criterio «cada valor en al menos un caso» (*each use*) es demasiado débil, porque nunca prueba juntos valores de distintos parámetros.
+- La mayoría de los fallos que dependen de la combinación de datos se deben a la interacción de solo dos parámetros, de modo que pairwise los detecta con muchos menos casos. Es el equilibrio entre mantenibilidad y capacidad de detección (*minimax*).
+- Un criterio n-wise con n ≥ 3 no compensa el coste adicional en un sistema con reglas de negocio sencillas como este.
+
+**Reglas aplicadas:**
+
+- Se combinan por pairwise únicamente los valores válidos, incluidos los valores límite válidos.
+- Cada valor no válido se prueba por separado, con el resto de valores válidos, para que un error no enmascare a otro (si hay dos datos incorrectos, el sistema solo informa del primero que comprueba).
+- Cuando una combinación está prohibida por una regla de negocio (en la iteración 12, un paciente con el identificador de otro paciente), se excluye de los casos válidos y se prueba como caso de error.
+- Los valores límite siguen la variante ligera: el valor del extremo de la clase y el adyacente de la clase vecina. Se incluye `this` (el estado del sistema) como parámetro cuando influye en el resultado.
+
+**Resultado:**
+
+| Iteración | Operación | Producto cartesiano | Casos pairwise | Casos de error | Total |
+|---|---|---:|---:|---:|---:|
+| 3 | `asignarCita` | 72 | 4 | 5 | 9 |
+| 6 | `crearHorario` | 108 | 5 | 5 | 10 |
+| 9 | `solicitarCambioCita` | 120 | 4 | 9 | 13 |
+| 12 | `consultarHistorial` | 48 | 3 | 6 | 9 |
+| 15 | `asignarHueco` | 216 | 4 | 6 | 10 |
+| 18 | `responderEncuesta` | 240 | 9 | 7 | 16 |
+
+Las tablas de clases de equivalencia, de valores límite y de casos pairwise están en la página de la wiki de cada iteración, y cada caso se relaciona allí con la prueba que lo implementa.
+
+### Revisión de la cobertura tras la v1.0.0 y rama de corrección
+
+**Contexto:** al contrastar las tablas pairwise con las pruebas de la v1.0.0 (cerrada el 30/11/2026) se comprobó que los casos con valores no válidos estaban cubiertos, pero **la v1.0.0 no cubría todas las combinaciones válidas pairwise** ni algunos valores límite.
+
+**Decisión:** corregirlo después de la v1.0.0 en una rama aparte, `hotfix/tests-pairwise`, creada desde `develop`. La corrección **solo añade pruebas**: no modifica el código de producción ni la v1.0.0 ya liberada (etiqueta, GitHub Release y archivos `.jar`), que se mantienen sin cambios.
+
+| Iteración | Qué no cubrían las pruebas de la v1.0.0 | Pruebas nuevas |
+|---|---|---:|
+| 3 | Las 4 combinaciones válidas pairwise y el límite «un minuto en el pasado» | 5 |
+| 6 | Combinaciones válidas pairwise (médico 7, rango de 1 minuto, «hoy» con horario contiguo) y el solape de 1 minuto | 6 |
+| 9 | Las combinaciones válidas con motivo de 1 carácter y con cita confirmada | 4 |
+| 12 | Nada: los 9 casos ya estaban cubiertos | 0 |
+| 15 | Las 4 combinaciones válidas pairwise (fechas, médicos y primer y último hueco) | 4 |
+| 18 | 7 de las 9 combinaciones válidas pairwise | 9 |
+
+**Resultado:** 28 pruebas nuevas en el servidor, implementadas como pruebas parametrizadas (`@ParameterizedTest`) con las combinaciones de las tablas. La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas. El cambio se revisa mediante pull request con un revisor distinto de su autora.
+
+### Trazabilidad
+
+- Rama `hotfix/tests-pairwise`; la aprobación y la integración se acreditan mediante el historial de su pull request.
+- Wikis: [Iteración 3](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-03), [6](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-06), [9](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-09), [12](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-12), [15](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-15) y [18](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-18).
