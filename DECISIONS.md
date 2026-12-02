@@ -896,6 +896,31 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** 145 pruebas: 108 del servidor y 37 del cliente.
 
+### Casos de prueba con clases de equivalencia y pairwise
+
+**Fecha:** 02/12/2026
+
+**Decisión:** aplicar a las operaciones `prescribir` y `generarPendientes` el criterio de pairwise fijado en la sección «Pruebas — Combinación de valores de prueba»: los valores válidos se combinan por pairwise y cada valor no válido se prueba por separado.
+
+| Operación | Producto cartesiano | Casos pairwise | Casos de error | Total |
+|---|---:|---:|---:|---:|
+| `prescribir` | 81 | 9 | 43 | 52 |
+| `generarPendientes` | 8 | 4 | 6 | 10 |
+
+En `prescribir` se combinan la prioridad, la fecha de la primera revisión, los meses entre revisiones y el número de revisiones, con tres valores válidos cada uno (los dos límites y uno intermedio), mediante la matriz ortogonal L9(3^4). En `generarPendientes` se combinan el médico (el que prescribió u otro), las revisiones pendientes (sí o no) y el servidor de solicitudes (disponible o caído) mediante la matriz L4(2^3). Los casos de error son los de las pruebas existentes de `SeguimientosServiceImplTest`, que prueban un valor no válido cada vez: `S3` a `S9`, `S11` y `S14` en `prescribir`, y `S19` y `S20` en `generarPendientes`.
+
+Las pruebas existentes cubrían los casos de error y los valores límite, pero no todas las combinaciones válidas pairwise. La PR #98 del CDU16 ya estaba integrada en `develop`, así que se corrige en la rama `hotfix/tests-pairwise-cdu16`, que **solo añade pruebas** (`SeguimientosServiceImplPairwiseTest`, 13 casos parametrizados) y no modifica el código de producción.
+
+**Resultado:** 13 pruebas nuevas superadas. El CDU16 pasa a tener 158 pruebas: 121 del servidor y 37 del cliente. Las tablas de clases de equivalencia y de casos pairwise están en la wiki, página «Iteración 16».
+
+### Uso de la inteligencia artificial
+
+**Fecha:** 02/12/2026
+
+**Decisión:** el código de producción, las pruebas y los diagramas PlantUML del CDU16 se han generado con un asistente de IA (Claude) a partir de las interfaces y las convenciones de las iteraciones anteriores, en concreto las del CDU2, el CDU10 y el CDU14. El integrante del equipo definió el alcance, revisó el código y las reglas de negocio, lo integró en la rama, ejecutó `mvn clean verify` (BUILD SUCCESS, cobertura del paquete del 97 % de líneas) y redactó y revisó la documentación de la wiki.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA, cuáles ha realizado o supervisado el equipo y cuánto tiempo se ha ahorrado. Se estima un ahorro de unas 10 horas de las 13 previstas para implementación y pruebas (Tabla 19 del trabajo teórico).
+
 ### Trazabilidad
 
 - [Documentación de la iteración 16](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-16).
