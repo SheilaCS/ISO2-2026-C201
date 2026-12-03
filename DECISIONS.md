@@ -104,9 +104,23 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Corrección de la iteración
 
+**Fecha:** 28/11/2026
+
 **Decisión:** corregir el CDU2 para que cumpla el RF06: la solicitud incluye la indicación clínica y la justificación, se guarda y se puede consultar, el servidor valida el paciente y responde con códigos HTTP de error, y solo pueden solicitar pruebas los usuarios con el permiso `SOLICITAR_PRUEBAS` del CDU10.
 
-**Justificación:** el enunciado pide la solicitud "con indicación clínica, justificación y nivel de prioridad". La primera versión no recogía la indicación ni la justificación, no guardaba las solicitudes (la consulta devolvía un texto fijo), aceptaba un paciente vacío y respondía 200 ante datos incorrectos. Al estar la pull request todavía abierta no hemos requerido a una rama Bug Fix, ya que hemos hecho un commit dentro de ls misma PR para corregir los requisitos que no se cumplían.
+**Justificación:** el enunciado pide la solicitud "con indicación clínica, justificación y nivel de prioridad". La primera versión, integrada en `develop` el 24/11 (PR #57), no recogía la indicación ni la justificación, no guardaba las solicitudes (la consulta devolvía un texto fijo), aceptaba un paciente vacío y respondía 200 ante datos incorrectos.
+
+### Rama de la corrección: por qué no se usó un hotfix
+
+**Decisión:** corregir el CDU2 en su propia rama de caso de uso, `feature/cdu02-solicitudes`, actualizada antes con `develop`, e integrarlo de nuevo en `develop` mediante una pull request revisada (PR #82). No se creó una rama `hotfix`.
+
+**Justificación:**
+
+- Según el plan de gestión de la configuración (trabajo teórico 1, Tabla 31 y apartado 4.3.3), una rama `hotfix/X.Y.Z+1` se crea **desde la etiqueta de una versión ya publicada en `main`** y corrige un defecto grave de esa versión. El 28/11 todavía no se había publicado ninguna versión: `main` no tenía etiquetas y la v1.0.0 se publicó el 30/11. No existía, por tanto, ninguna versión de la que partir.
+- El plan indica que los defectos de lo que todavía no se ha publicado se corrigen en `develop` y salen con la siguiente versión. La corrección se hizo en la rama del propio caso de uso, que es la unidad de trabajo del plan ("una rama por caso de uso"). Así, la corrección queda asociada en el historial al CDU2, se revisa en su pull request y se integra con commit de fusión, como cualquier caso de uso.
+- No se esperó a la rama `release/1.0.0` porque todavía no existía y porque la corrección cambiaba el comportamiento del caso de uso. En una rama de liberación solo se admiten correcciones menores detectadas en las pruebas de preproducción.
+
+**Resultado:** el código corregido (commit `fix(cdu2)`) y las pruebas ampliadas, a cargo de Miriam, se integraron en `develop` el 28/11 mediante la PR #82 y forman parte de la v1.0.0. Excepcionalmente, la rama no se borró tras la PR #57, para poder reutilizarla en la corrección.
 
 ### Servicio y almacenamiento
 
@@ -149,6 +163,12 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 2", apartado "Pruebas".
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
 ### Trazabilidad
 
@@ -301,9 +321,23 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Corrección de la iteración
 
+**Fecha:** 28/11/2026
+
 **Decisión:** corregir el CDU5 para que los parámetros se organicen por las categorías del RF17, el servidor responda con códigos HTTP de error y solo puedan modificar la configuración los usuarios con el permiso `CONFIGURAR_PARAMETROS` del CDU10.
 
-**Justificación:** en la primera versión cualquier usuario podía modificar la configuración, el servidor respondía "guardado correctamente" aunque no guardara nada, aceptaba claves vacías y respondía 200 al consultar un parámetro inexistente. La dependencia con el RF18 ya se puede cumplir porque el CDU10 está integrado. Esta corrección se hizo en la misma pull request ya que todavía no se había integrado en develop, por lo que consideramos que era más eficiente que abrir una rama de Bug Fix. 
+**Justificación:** en la primera versión, integrada en `develop` el 24/11 (PR #60), cualquier usuario podía modificar la configuración, el servidor respondía "guardado correctamente" aunque no guardara nada, aceptaba claves vacías y respondía 200 al consultar un parámetro inexistente. La dependencia con el RF18 ya se podía cumplir porque el CDU10 estaba integrado.
+
+### Rama de la corrección: por qué no se usó un hotfix
+
+**Decisión:** corregir el CDU5 en su propia rama de caso de uso, `feature/cdu05-parametros`, actualizada antes con `develop`, e integrarlo de nuevo en `develop` mediante una pull request revisada (PR #83). No se creó una rama `hotfix`.
+
+**Justificación:**
+
+- Según el plan de gestión de la configuración (trabajo teórico 1, Tabla 31 y apartado 4.3.3), una rama `hotfix/X.Y.Z+1` se crea **desde la etiqueta de una versión ya publicada en `main`** y corrige un defecto grave de esa versión. La corrección se hizo el 28 y el 29/11, antes de publicar la v1.0.0 (30/11): `main` no tenía todavía ninguna etiqueta de la que partir.
+- El plan indica que los defectos de lo que todavía no se ha publicado se corrigen en `develop` y salen con la siguiente versión. Se usó la rama del propio caso de uso para que la corrección quede asociada al CDU5 en el historial y se revise en su pull request, como cualquier caso de uso.
+- La rama `release/1.0.0` todavía no existía y, además, en ella solo se admiten correcciones menores detectadas en preproducción, no un cambio del comportamiento del caso de uso como este.
+
+**Resultado:** el código corregido (commit `fix(cdu5)`) y las pruebas ampliadas, a cargo de Miriam, se integraron en `develop` el 29/11 mediante la PR #83 y forman parte de la v1.0.0. Excepcionalmente, la rama no se borró tras la PR #60, para poder reutilizarla en la corrección.
 
 ### Servicio y almacenamiento
 
@@ -345,6 +379,12 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 5", apartado "Pruebas".
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
 ### Trazabilidad
 
@@ -445,10 +485,24 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 ### Corrección del caso de uso
 
-**Decisión:** rehacer el CDU8 para que implemente el RF09 (crear y consultar informes e imágenes de pacientes, actor médico). Se elimina la versión anterior de informes de mantenimiento de equipos. La corrección del código integra las dependencias con otros casos de uso para conseguir una funcionalidad correcta.
+**Fecha:** 28/11/2026
 
-**Justificación:** la primera versión implementaba informes de mantenimiento de equipos, que no corresponden a ningún requisito funcional del enunciado, solo admitía los roles `TECNICO` y `ADMIN`, que no existen en el sistema, y dejaba fuera al médico, que es el actor del RF09. Además, el rol lo enviaba el cliente, por lo que cualquier usuario podía acceder indicando `ADMIN`.
-Además de implementar la gestión de roles, se lleva a cabo una integración de dependencias. Esta nueva versión del código se implementó en la misma pull request que la versión anterior, por ese motivo no se creó una nueva rama Bug Fix, ya que consideramos que era más sencillo y eficiente hacer el commit con las nuevas modificaciones dentro de la misma PR.
+**Decisión:** rehacer el CDU8 para que implemente el RF09 (crear y consultar informes e imágenes de pacientes, actor médico). Se elimina la versión anterior de informes de mantenimiento de equipos. La nueva versión utiliza los servicios del CDU1 y del CDU10 para identificar al médico y comprobar su permiso.
+
+**Justificación:** la primera versión, integrada en `develop` el 24/11 (PR #61), implementaba informes de mantenimiento de equipos, que no corresponden a ningún requisito funcional del enunciado. Solo admitía los roles `TECNICO` y `ADMIN`, que no existen en el sistema, y dejaba fuera al médico, que es el actor del RF09. Además, el rol lo enviaba el cliente, por lo que cualquier usuario podía acceder indicando `ADMIN`.
+
+### Rama de la corrección: por qué no se usó un hotfix
+
+**Decisión:** rehacer el CDU8 en su propia rama de caso de uso, `feature/cdu08-informes-mantenimiento`, actualizada antes con `develop`, e integrarlo de nuevo en `develop` mediante pull requests revisadas: la PR #84 con el código rehecho y sus pruebas, y la PR #87 con la mejora de la cobertura de las pruebas de la pantalla. No se creó una rama `hotfix`.
+
+**Justificación:**
+
+- Según el plan de gestión de la configuración (trabajo teórico 1, Tabla 31 y apartado 4.3.3), una rama `hotfix/X.Y.Z+1` se crea **desde la etiqueta de una versión ya publicada en `main`** y corrige un defecto grave de esa versión. La corrección se hizo entre el 28 y el 30/11, antes de publicar la v1.0.0 (30/11 por la tarde): `main` no tenía todavía ninguna etiqueta de la que partir.
+- No se trataba de un defecto puntual, sino de rehacer el caso de uso para que correspondiera a su requisito. Ese trabajo pertenece al propio CDU8, por lo que se hizo en su rama, que es la unidad de trabajo del plan ("una rama por caso de uso"). Así, la nueva versión queda asociada al CDU8 en el historial y se revisa en sus pull requests.
+- Se mantuvo el nombre original de la rama (`informes-mantenimiento`) en lugar de crear otra, para conservar la trazabilidad con la primera versión y con la PR #61. La rama `release/1.0.0` todavía no existía y no admite cambios de este tamaño.
+- Durante la PR #84 hubo que adaptar `InformeGUITest` para que se ejecutara en GitHub Actions. Esos cambios solo afectan a las pruebas, no al código de la aplicación.
+
+**Resultado:** el CDU8 rehecho se integró en `develop` el 29/11 (PR #84), con la cobertura mejorada el 30/11 (PR #87), y forma parte de la v1.0.0. Excepcionalmente, la rama no se borró tras la PR #61, para poder reutilizarla en la corrección.
 
 ### Servicio y almacenamiento
 
@@ -497,6 +551,12 @@ Además de implementar la gestión de roles, se lleva a cabo una integración de
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 8", apartado "Pruebas".
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código rehecho del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
 ### Trazabilidad
 
@@ -618,9 +678,23 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Corrección del requisito
 
+**Fecha:** 28/11/2026
+
 **Decisión:** asociar el CDU11 al RF19 (Auditoría de actividades y accesos a datos clínicos) y no al RF18. Se elimina del CDU11 la gestión propia de roles y permisos (`verificarPermiso` y sus reglas fijas), y se utilizan los roles y permisos del CDU10.
 
-**Justificación:** el RF18 (Gestionar roles y permisos) corresponde al CDU10 de la Iteración 10. Mantener reglas de permisos propias en el CDU11 duplicaba esa funcionalidad y podía dar resultados distintos. Según la página "Requisitos y casos de uso", el RF19 depende del RF18 porque necesita saber quién accede y con qué rol.
+**Justificación:** el RF18 (Gestionar roles y permisos) corresponde al CDU10 de la Iteración 10. La primera versión del CDU11, integrada en `develop` el 26/11 (PR #72), mantenía reglas de permisos propias que duplicaban esa funcionalidad y podían dar resultados distintos. Según la página "Requisitos y casos de uso", el RF19 depende del RF18 porque necesita saber quién accede y con qué rol.
+
+### Rama de la corrección: por qué no se usó un hotfix
+
+**Decisión:** corregir el CDU11 en su propia rama de caso de uso, `feature/cdu11-calidad-seguridad`, actualizada antes con `develop` para incorporar el CDU10, e integrarlo de nuevo en `develop` mediante una pull request revisada (PR #81). No se creó una rama `hotfix`.
+
+**Justificación:**
+
+- Según el plan de gestión de la configuración (trabajo teórico 1, Tabla 31 y apartado 4.3.3), una rama `hotfix/X.Y.Z+1` se crea **desde la etiqueta de una versión ya publicada en `main`** y corrige un defecto grave de esa versión. El 28/11 no se había publicado ninguna versión: `main` no tenía etiquetas y la v1.0.0 se publicó el 30/11.
+- El error no era un defecto puntual, sino que el caso de uso estaba asociado a un requisito equivocado. La corrección pertenece al propio CDU11, por lo que se hizo en su rama, que es la unidad de trabajo del plan ("una rama por caso de uso"). Antes de corregir fue necesario actualizar la rama con `develop`, porque la nueva versión utiliza las clases del CDU10, que se habían integrado después.
+- Se mantuvo el nombre original de la rama (`calidad-seguridad`) para conservar la trazabilidad con la primera versión y con la PR #72.
+
+**Resultado:** el código corregido (commit `fix(cdu11)`) y las pruebas ampliadas, a cargo de Miriam, se integraron en `develop` el 28/11 mediante la PR #81 y forman parte de la v1.0.0. Excepcionalmente, la rama no se borró tras la PR #72, para poder reutilizarla en la corrección.
 
 ### Servicio y almacenamiento
 
@@ -665,6 +739,12 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMINISTRATIVO` reciben 403 al consultar la auditoría y que el intento queda registrado. También se comprueba que, al conceder `CONSULTAR_AUDITORIA` a otro rol, este obtiene acceso.
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
 ### Trazabilidad
 
@@ -721,6 +801,7 @@ Como el servidor de realizaciones solo admite al rol `MEDICO`, `ProveedorHistori
 - [Documentación de la iteración 12](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-12).
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
+
 ## Iteración 14 — CDU14: Consultar el estado de solicitudes y agendas (RF08)
 
 ### Servicio y origen de los datos
@@ -764,11 +845,31 @@ Las citas canceladas no cuentan como activas. Si una solicitud tiene varias cita
 
 **Justificación:** el CDU2 solo permite consultar las solicitudes por su identificador, y el CDU6 identifica a los médicos con un número y no con su usuario. Añadir esas operaciones obligaría a modificar módulos ya integrados; se deja como mejora para una iteración posterior.
 
+### Integración en dos pull requests: por qué no se usó un hotfix
+
+**Fecha:** 30/11/2026
+
+**Decisión:** el CDU14 se desarrolló en una rama nueva, `feature/cdu14-estado-solicitudes`, creada desde `develop`, y se integró en dos pull requests desde esa misma rama: la PR #85, con el código del servidor y del cliente, y la PR #88, con las pruebas. Las pruebas no se añadieron en una rama `hotfix`.
+
+**Justificación:**
+
+- No hubo ninguna corrección: el CDU14 se hizo desde el principio para su requisito (RF08), siguiendo la página "Requisitos y casos de uso". Por eso no tiene una sección de corrección como las iteraciones 2, 5, 8 y 11.
+- El código se integró primero (PR #85) y las pruebas después (PR #88) porque en el equipo quien implementa no prueba: Yasmine implementó el caso de uso y Miriam escribió las pruebas en la misma rama. Las pruebas pertenecen al propio CDU14, por lo que se mantuvieron en su rama de caso de uso.
+- Una rama `hotfix/X.Y.Z+1` se crea desde la etiqueta de una versión ya publicada en `main` y corrige un defecto grave de esa versión (trabajo teórico 1, Tabla 31 y apartado 4.3.3). Las dos pull requests se integraron el 30/11, antes de publicar la v1.0.0 esa misma tarde, de modo que no existía ninguna versión publicada que corregir.
+
+**Resultado:** el código y las pruebas del CDU14 se integraron en `develop` el 30/11 y forman parte de la v1.0.0, aunque estaba previsto para la v1.1.0.
+
 ### Pruebas
 
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. El servicio se prueba con un doble de `IFuentesEstado`, y `FuentesEstadoHttp` con servidores falsos. La tabla de casos está en la wiki, página "Iteración 14", apartado "Pruebas".
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU2, CDU3, CDU6, CDU7 y CDU10). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales de solicitudes, citas, realizaciones y agendas antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
 ### Trazabilidad
 
@@ -939,6 +1040,77 @@ Las pruebas existentes cubrían los casos de error y los valores límite, pero n
 ### Trazabilidad
 
 - [Documentación de la iteración 16](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-16).
+
+La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
+
+
+## Iteración 17 — CDU17: Consultar seguimiento (paciente) (RF22)
+
+### Servicio y origen de los datos
+
+**Decisión:** definir el contrato en `ISeguimientoPacienteService`, implementado por `SeguimientoPacienteServiceImpl`, que no guarda datos propios. Los seguimientos se obtienen a través de la interfaz `ISeguimientosProveedor`, cuya implementación real, `ProveedorSeguimientosHttp`, consulta en directo el servidor del CDU16 (`GET /seguimientos?paciente=N`, puerto 8095). `ProveedorSeguimientosEnMemoria` permite probar el servicio sin ese servidor. Cada seguimiento se representa con el record `SeguimientoPaciente` y cada revisión con `RevisionPaciente`.
+
+**Justificación:** según la página "Requisitos y casos de uso", el RF22 depende del RF07: solo existe información si se ha prescrito un seguimiento. Consultar el CDU16 por HTTP evita duplicar sus datos y no obliga a modificarlo, con la misma pauta que el CDU12 y el CDU14 (RNF-MAN-07).
+
+### Identificación del paciente
+
+**Decisión:** el paciente se obtiene del usuario autenticado mediante el vínculo usuario-paciente del CDU12 (`IVinculoPaciente` y `VinculoPacienteEnMemoria`, propiedad `historial.vinculos`; por defecto, `paciente.demo` → paciente 1), que ya reutiliza el CDU18. El cliente nunca envía el identificador del paciente.
+
+**Justificación:** el paciente solo debe ver sus propios seguimientos. Reutilizar el mismo vínculo que el CDU12 y el CDU18 mantiene una única forma de saber a qué paciente corresponde cada usuario.
+
+### Cuenta de servicio
+
+**Decisión:** `ProveedorSeguimientosHttp` consulta el servidor del CDU16 con una cuenta de servicio, configurable con las propiedades `seguimientopaciente.servicio.usuario` y `seguimientopaciente.servicio.clave` (por defecto, la de la demostración).
+
+**Justificación:** el servidor del CDU16 solo atiende a usuarios con el permiso `SOLICITAR_PRUEBAS`, que el paciente no tiene. Reenviar las credenciales del paciente haría que recibiera 403. Es la misma solución que utiliza el CDU12 con el servidor de realizaciones.
+
+### Reglas de negocio
+
+**Decisión:** aplicar las siguientes reglas:
+
+- El usuario debe estar vinculado a un paciente. Si no lo está, se responde 403.
+- Solo se muestran los seguimientos del paciente vinculado. Si se pide un seguimiento de otro paciente, se responde como si no existiera (404), para no revelar su existencia.
+- Un seguimiento está `ACTIVO` mientras su última revisión no haya pasado, y `FINALIZADO` después.
+- La próxima revisión es la primera cuya fecha prevista es hoy o posterior.
+- Cada revisión se muestra como "fecha pasada", "solicitud registrada" o "solicitud pendiente de registrar".
+
+**Justificación:** mostrar al paciente la información útil de su seguimiento (qué prueba, cada cuánto y cuándo es la próxima revisión) sin exponer datos de otros pacientes.
+
+### Comunicación y permisos
+
+**Decisión:** comunicar `SeguimientoPacienteHttpClient` con `ConsultaSeguimientoHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8096, configurable con la propiedad `seguimientopaciente.puerto`. Las operaciones son `GET /seguimiento-paciente`, `GET /seguimiento-paciente/mis-seguimientos` y `GET /seguimiento-paciente/seguimiento?id=`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `CONSULTAR_HISTORIAL` del CDU10. Responde 400 ante identificadores no válidos, 401 ante credenciales inválidas, 403 sin el permiso o sin paciente vinculado, 404 si el seguimiento no existe o no es del paciente y 503 si el servidor del CDU16 no está disponible.
+
+**Justificación:** el permiso `CONSULTAR_HISTORIAL` es el que tiene por defecto el paciente para consultar su información clínica. El médico también lo tiene, pero no está vinculado a ningún paciente, por lo que recibe 403; el médico consulta los seguimientos con el CDU16. El puerto 8096 es el siguiente libre: el 8094 lo usa el CDU13 y el 8095 el CDU16.
+
+### Interfaz del cliente
+
+**Decisión:** construir `SeguimientoPacienteGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, con los campos `Usuario`, `Contraseña` e `ID Seguimiento` (opcional), y los botones `Ver mis seguimientos` y `Ver seguimiento`. El resultado se muestra en un `JTextArea` no editable. `ValidacionesSeguimientoPaciente` comprueba los datos antes de enviarlos. La contraseña se limpia de memoria tras utilizarla. `mostrarError(String)` es `protected` y `SeguimientoPacienteGUI(SeguimientoPacienteHttpClient)` permite inyectar un cliente simulado para las pruebas.
+
+**Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing del proyecto.
+
+### Versión del módulo
+
+**Decisión:** los módulos `servidor` y `cliente` pasan a `1.16.0-SNAPSHOT`, la versión asignada al CDU17 en el plan de versiones de los módulos (trabajo teórico 1, apartado 4.5.3 y Tabla 32). El POM padre no cambia.
+
+**Justificación:** cada caso de uso integrado sube una versión menor de los módulos, y el sufijo `-SNAPSHOT` se mantiene hasta la siguiente liberación.
+
+### Alcance
+
+**Decisión:** el CDU17 muestra si cada revisión tiene su solicitud registrada en el CDU2, pero no si ya está citada o realizada. Los vínculos usuario-paciente siguen en memoria.
+
+**Justificación:** conocer la cita y la realización de cada revisión obligaría a consultar también el CDU3 y el CDU7, que no son dependencias del RF22. Se deja como mejora para una iteración posterior. Los vínculos se sustituirán cuando el CDU4 relacione usuarios y pacientes.
+
+### Pruebas
+
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite, conjetura de errores y casos de acceso no autorizado. El servicio se prueba con `ProveedorSeguimientosEnMemoria` y un vínculo de prueba, y `ProveedorSeguimientosHttp` con un servidor falso del CDU16. La tabla de casos está en la wiki, página "Iteración 17", apartado "Pruebas".
+
+**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Trazabilidad
+
+- [Issue #26 — CDU17: Entregar Iteración 17 (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/issues/26).
+- [PR #XX — CDU17: Consultar seguimiento (paciente) (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [Documentación de la iteración 17](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-17).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
