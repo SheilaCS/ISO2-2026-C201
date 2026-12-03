@@ -1,7 +1,9 @@
 package com.sescam.radiodiagnostico.solicitudes;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -37,6 +39,18 @@ public class SolicitudServiceImpl implements ISolicitudService {
     @Override
     public synchronized Optional<Solicitud> consultarSolicitud(int id) {
         return Optional.ofNullable(solicitudes.get(id));
+    }
+
+    @Override
+    public synchronized List<Solicitud> listarPorMedico(String medico) {
+        if (vacio(medico)) {
+            return List.of();
+        }
+        String buscado = medico.strip();
+        return solicitudes.values().stream()
+                .filter(s -> s.medico().equals(buscado))
+                .sorted(Comparator.comparingInt(Solicitud::id))
+                .toList();
     }
 
     private static int leerIdPaciente(String texto) {

@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.StringJoiner;
 
 import com.sescam.radiodiagnostico.autenticacion.AutenticacionServiceImpl;
 import com.sescam.radiodiagnostico.autenticacion.IAutenticacionService;
@@ -25,9 +26,10 @@ import com.sun.net.httpserver.HttpServer;
 /**
  * Servidor HTTP de solicitudes de pruebas (CDU2, RF06).
  *
- * GET  /solicitudes                -> comprobar que el servidor funciona
- * POST /solicitudes/crear          -> crear una solicitud
- * GET  /solicitudes/consultar?id=  -> consultar una solicitud
+ * GET /solicitudes -> comprobar que el servidor funciona POST
+ * /solicitudes/crear -> crear una solicitud GET /solicitudes/consultar?id= ->
+ * consultar una solicitud GET /solicitudes/mias -> solicitudes del médico
+ * identificado
  *
  * El usuario se identifica con el CDU1 y debe tener el permiso
  * SOLICITAR_PRUEBAS del CDU10.
@@ -58,7 +60,8 @@ public class SolicitudHttpHandler implements HttpHandler {
 
             boolean crear = "POST".equals(metodo) && ruta.equals("/solicitudes/crear");
             boolean consultar = "GET".equals(metodo) && ruta.equals("/solicitudes/consultar");
-            if (!crear && !consultar) {
+            boolean mias = "GET".equals(metodo) && ruta.equals("/solicitudes/mias");
+            if (!crear && !consultar && !mias) {
                 enviarRespuesta(exchange, 404, "No encontrado");
                 return;
             }
@@ -79,6 +82,8 @@ public class SolicitudHttpHandler implements HttpHandler {
 
             if (crear) {
                 crear(exchange, medico);
+            } else if (mias) {
+                listarMias(exchange, medico);
             } else {
                 consultar(exchange);
             }
@@ -120,6 +125,14 @@ public class SolicitudHttpHandler implements HttpHandler {
         }
     }
 
+    private void listarMias(HttpExchange exchange, String medico) throws IOException {
+        StringJoiner bloques = new StringJoiner("\n\n");
+        for (Solicitud s : servicio.listarPorMedico(medico)) {
+            bloques.add(formatear(s));
+        }
+        enviarRespuesta(exchange, 200, bloques.toString());
+    }
+
     private static String formatear(Solicitud s) {
         return "Solicitud " + s.id()
                 + "\nPaciente: " + s.idPaciente()
@@ -131,7 +144,9 @@ public class SolicitudHttpHandler implements HttpHandler {
                 + "\nFecha: " + s.fecha().withNano(0);
     }
 
-    /** Lee la cabecera Authorization: Basic usuario:contraseña (CDU1). */
+    /**
+     * Lee la cabecera Authorization: Basic usuario:contraseña (CDU1).
+     */
     private Optional<Sesion> autenticar(HttpExchange exchange) {
         String cabecera = exchange.getRequestHeaders().getFirst("Authorization");
         if (cabecera == null || !cabecera.regionMatches(true, 0, "Basic ", 0, 6)) {
