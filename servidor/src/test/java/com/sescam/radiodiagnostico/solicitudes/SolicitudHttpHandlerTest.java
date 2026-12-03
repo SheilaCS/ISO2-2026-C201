@@ -40,6 +40,7 @@ public class SolicitudHttpHandlerTest {
     // -------------------------------------------------
     // DOBLES DE PRUEBA
     // -------------------------------------------------
+
     private static class ServicioFalso implements ISolicitudService {
 
         Solicitud solicitud;
@@ -154,6 +155,7 @@ public class SolicitudHttpHandlerTest {
     // -------------------------------------------------
     // PREPARACION
     // -------------------------------------------------
+
     @BeforeEach
     public void preparar() throws Exception {
 
@@ -190,6 +192,7 @@ public class SolicitudHttpHandlerTest {
     // -------------------------------------------------
     // AUXILIARES
     // -------------------------------------------------
+
     private String auth() {
 
         return "Basic "
@@ -204,12 +207,12 @@ public class SolicitudHttpHandlerTest {
             String ruta)
             throws Exception {
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
+        HttpRequest request =
+                HttpRequest.newBuilder()
                         .uri(URI.create(
                                 "http://localhost:"
-                                + puerto
-                                + ruta))
+                                        + puerto
+                                        + ruta))
                         .header("Authorization",
                                 auth())
                         .GET()
@@ -223,22 +226,23 @@ public class SolicitudHttpHandlerTest {
     // -------------------------------------------------
     // TESTS
     // -------------------------------------------------
+
     @Test
     @DisplayName("Comprobar que el servidor funciona")
     public void testServidorActivo()
             throws Exception {
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
+        HttpRequest request =
+                HttpRequest.newBuilder()
                         .uri(URI.create(
                                 "http://localhost:"
-                                + puerto
-                                + "/solicitudes"))
+                                        + puerto
+                                        + "/solicitudes"))
                         .GET()
                         .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
+        HttpResponse<String> respuesta =
+                cliente.send(
                         request,
                         HttpResponse.BodyHandlers.ofString());
 
@@ -256,8 +260,8 @@ public class SolicitudHttpHandlerTest {
     public void testRutaDesconocida()
             throws Exception {
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/x");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/x");
 
         assertEquals(
                 404,
@@ -269,17 +273,17 @@ public class SolicitudHttpHandlerTest {
     public void testSinCredenciales()
             throws Exception {
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
+        HttpRequest request =
+                HttpRequest.newBuilder()
                         .uri(URI.create(
                                 "http://localhost:"
-                                + puerto
-                                + "/solicitudes/consultar?id=1"))
+                                        + puerto
+                                        + "/solicitudes/consultar?id=1"))
                         .GET()
                         .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
+        HttpResponse<String> respuesta =
+                cliente.send(
                         request,
                         HttpResponse.BodyHandlers.ofString());
 
@@ -295,8 +299,8 @@ public class SolicitudHttpHandlerTest {
 
         autenticacion.autenticar = false;
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=1");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=1");
 
         assertEquals(
                 401,
@@ -314,8 +318,8 @@ public class SolicitudHttpHandlerTest {
 
         roles.tienePermiso = false;
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=1");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=1");
 
         assertEquals(
                 403,
@@ -331,8 +335,8 @@ public class SolicitudHttpHandlerTest {
     public void testCrearCorrecto()
             throws Exception {
 
-        servicio.solicitud
-                = new Solicitud(
+        servicio.solicitud =
+                new Solicitud(
                         7,
                         12,
                         "medico.demo",
@@ -342,19 +346,19 @@ public class SolicitudHttpHandlerTest {
                         Prioridad.URGENTE,
                         LocalDateTime.now());
 
-        String cuerpo
-                = "idPaciente=12"
+        String cuerpo =
+                "idPaciente=12"
                 + "&tipoPrueba=RM"
                 + "&indicacionClinica=Dolor"
                 + "&justificacion=Control"
                 + "&prioridad=URGENTE";
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
+        HttpRequest request =
+                HttpRequest.newBuilder()
                         .uri(URI.create(
                                 "http://localhost:"
-                                + puerto
-                                + "/solicitudes/crear"))
+                                        + puerto
+                                        + "/solicitudes/crear"))
                         .header("Authorization",
                                 auth())
                         .POST(
@@ -362,8 +366,8 @@ public class SolicitudHttpHandlerTest {
                                         .ofString(cuerpo))
                         .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
+        HttpResponse<String> respuesta =
+                cliente.send(
                         request,
                         HttpResponse.BodyHandlers.ofString());
 
@@ -381,19 +385,19 @@ public class SolicitudHttpHandlerTest {
     public void testCrearErrorValidacion()
             throws Exception {
 
-        servicio.excepcion
-                = new IllegalArgumentException(
+        servicio.excepcion =
+                new IllegalArgumentException(
                         "Datos incorrectos");
 
-        String cuerpo
-                = "idPaciente=x";
+        String cuerpo =
+                "idPaciente=x";
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
+        HttpRequest request =
+                HttpRequest.newBuilder()
                         .uri(URI.create(
                                 "http://localhost:"
-                                + puerto
-                                + "/solicitudes/crear"))
+                                        + puerto
+                                        + "/solicitudes/crear"))
                         .header("Authorization",
                                 auth())
                         .POST(
@@ -401,8 +405,8 @@ public class SolicitudHttpHandlerTest {
                                         .ofString(cuerpo))
                         .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
+        HttpResponse<String> respuesta =
+                cliente.send(
                         request,
                         HttpResponse.BodyHandlers.ofString());
 
@@ -420,8 +424,8 @@ public class SolicitudHttpHandlerTest {
     public void testConsultarCorrecto()
             throws Exception {
 
-        servicio.solicitud
-                = new Solicitud(
+        servicio.solicitud =
+                new Solicitud(
                         5,
                         12,
                         "medico.demo",
@@ -431,8 +435,8 @@ public class SolicitudHttpHandlerTest {
                         Prioridad.URGENTE,
                         LocalDateTime.now());
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=5");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=5");
 
         assertEquals(
                 200,
@@ -450,8 +454,8 @@ public class SolicitudHttpHandlerTest {
 
         servicio.solicitud = null;
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=5");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=5");
 
         assertEquals(
                 404,
@@ -467,8 +471,8 @@ public class SolicitudHttpHandlerTest {
     public void testConsultarIdIncorrecto()
             throws Exception {
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=abc");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=abc");
 
         assertEquals(
                 400,
@@ -484,12 +488,12 @@ public class SolicitudHttpHandlerTest {
     public void testErrorInterno()
             throws Exception {
 
-        servicio.excepcion
-                = new RuntimeException(
+        servicio.excepcion =
+                new RuntimeException(
                         "Fallo inesperado");
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id=1");
+        HttpResponse<String> respuesta =
+                get("/solicitudes/consultar?id=1");
 
         assertEquals(
                 500,
@@ -501,155 +505,154 @@ public class SolicitudHttpHandlerTest {
     }
 
     @Test
-    @DisplayName("Rechazar Authorization que no es Basic")
-    public void testAuthorizationNoBasic() throws Exception {
+@DisplayName("Rechazar Authorization que no es Basic")
+public void testAuthorizationNoBasic() throws Exception {
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
-                        .uri(URI.create(
-                                "http://localhost:" + puerto
-                                + "/solicitudes/consultar?id=1"))
-                        .header("Authorization",
-                                "Bearer token")
-                        .GET()
-                        .build();
+    HttpRequest request =
+            HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + puerto
+                            + "/solicitudes/consultar?id=1"))
+                    .header("Authorization",
+                            "Bearer token")
+                    .GET()
+                    .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> respuesta =
+            cliente.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString());
 
-        assertEquals(401, respuesta.statusCode());
-    }
+    assertEquals(401, respuesta.statusCode());
+}
 
-    @Test
-    @DisplayName("Rechazar Base64 invalido")
-    public void testBase64Invalido() throws Exception {
+@Test
+@DisplayName("Rechazar Base64 invalido")
+public void testBase64Invalido() throws Exception {
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
-                        .uri(URI.create(
-                                "http://localhost:" + puerto
-                                + "/solicitudes/consultar?id=1"))
-                        .header("Authorization",
-                                "Basic ####")
-                        .GET()
-                        .build();
+    HttpRequest request =
+            HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + puerto
+                            + "/solicitudes/consultar?id=1"))
+                    .header("Authorization",
+                            "Basic ####")
+                    .GET()
+                    .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> respuesta =
+            cliente.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString());
 
-        assertEquals(401, respuesta.statusCode());
-    }
+    assertEquals(401, respuesta.statusCode());
+}
 
-    @Test
-    @DisplayName("Rechazar credenciales sin separador")
-    public void testCredencialesSinDosPuntos()
-            throws Exception {
+@Test
+@DisplayName("Rechazar credenciales sin separador")
+public void testCredencialesSinDosPuntos()
+        throws Exception {
 
-        String token
-                = Base64.getEncoder()
-                        .encodeToString(
-                                "medicodemo".getBytes());
+    String token =
+            Base64.getEncoder()
+                    .encodeToString(
+                            "medicodemo".getBytes());
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
-                        .uri(URI.create(
-                                "http://localhost:" + puerto
-                                + "/solicitudes/consultar?id=1"))
-                        .header(
-                                "Authorization",
-                                "Basic " + token)
-                        .GET()
-                        .build();
+    HttpRequest request =
+            HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + puerto
+                            + "/solicitudes/consultar?id=1"))
+                    .header(
+                            "Authorization",
+                            "Basic " + token)
+                    .GET()
+                    .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> respuesta =
+            cliente.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString());
 
-        assertEquals(
-                401,
-                respuesta.statusCode());
-    }
+    assertEquals(
+            401,
+            respuesta.statusCode());
+}
 
-    @Test
-    @DisplayName("Crear con cuerpo vacio")
-    public void testCrearCuerpoVacio()
-            throws Exception {
+@Test
+@DisplayName("Crear con cuerpo vacio")
+public void testCrearCuerpoVacio()
+        throws Exception {
 
-        servicio.excepcion
-                = new IllegalArgumentException(
-                        "Error");
+    servicio.excepcion =
+            new IllegalArgumentException(
+                    "Error");
 
-        HttpRequest request
-                = HttpRequest.newBuilder()
-                        .uri(URI.create(
-                                "http://localhost:" + puerto
-                                + "/solicitudes/crear"))
-                        .header(
-                                "Authorization",
-                                auth())
-                        .POST(
-                                HttpRequest.BodyPublishers
-                                        .ofString(""))
-                        .build();
+    HttpRequest request =
+            HttpRequest.newBuilder()
+                    .uri(URI.create(
+                            "http://localhost:" + puerto
+                                    + "/solicitudes/crear"))
+                    .header(
+                            "Authorization",
+                            auth())
+                    .POST(
+                            HttpRequest.BodyPublishers
+                                    .ofString(""))
+                    .build();
 
-        HttpResponse<String> respuesta
-                = cliente.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> respuesta =
+            cliente.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString());
 
-        assertEquals(400,
-                respuesta.statusCode());
-    }
+    assertEquals(400,
+            respuesta.statusCode());
+}
 
-    @Test
-    @DisplayName("Consultar parametro incompleto")
-    public void testParametroSinValor()
-            throws Exception {
+@Test
+@DisplayName("Consultar parametro incompleto")
+public void testParametroSinValor()
+        throws Exception {
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar?id");
+    HttpResponse<String> respuesta =
+            get("/solicitudes/consultar?id");
 
-        assertEquals(
-                400,
-                respuesta.statusCode());
-    }
+    assertEquals(
+            400,
+            respuesta.statusCode());
+}
 
-    @Test
-    @DisplayName("Consultar sin parametro id")
-    public void testConsultarSinParametroId()
-            throws Exception {
+@Test
+@DisplayName("Consultar sin parametro id")
+public void testConsultarSinParametroId()
+        throws Exception {
 
-        HttpResponse<String> respuesta
-                = get("/solicitudes/consultar");
+    HttpResponse<String> respuesta =
+            get("/solicitudes/consultar");
 
-        assertEquals(
-                400,
-                respuesta.statusCode());
+    assertEquals(
+            400,
+            respuesta.statusCode());
 
-        assertTrue(
-                respuesta.body()
-                        .contains("número entero"));
-    }
+    assertTrue(
+            respuesta.body()
+                    .contains("número entero"));
+}
 
-    @Test
-    @DisplayName("Crear servidor correctamente")
-    public void testCrearServidor()
-            throws Exception {
+@Test
+@DisplayName("Crear servidor correctamente")
+public void testCrearServidor()
+        throws Exception {
 
-        var server
-                = SolicitudHttpHandler
-                        .crearServidor(0);
+    var server =
+            SolicitudHttpHandler
+                    .crearServidor(0);
 
-        assertNotNull(server);
+    assertNotNull(server);
 
-        server.stop(0);
-    }
-
+    server.stop(0);
+}
     @Test
     @DisplayName("Listar mis solicitudes usa el médico de la sesión")
     public void testListarMias() throws Exception {

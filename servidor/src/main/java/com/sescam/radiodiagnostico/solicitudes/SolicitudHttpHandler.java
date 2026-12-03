@@ -26,10 +26,10 @@ import com.sun.net.httpserver.HttpServer;
 /**
  * Servidor HTTP de solicitudes de pruebas (CDU2, RF06).
  *
- * GET /solicitudes -> comprobar que el servidor funciona POST
- * /solicitudes/crear -> crear una solicitud GET /solicitudes/consultar?id= ->
- * consultar una solicitud GET /solicitudes/mias -> solicitudes del médico
- * identificado
+ * GET  /solicitudes                -> comprobar que el servidor funciona
+ * POST /solicitudes/crear          -> crear una solicitud
+ * GET  /solicitudes/consultar?id=  -> consultar una solicitud
+ * GET  /solicitudes/mias           -> solicitudes del médico identificado
  *
  * El usuario se identifica con el CDU1 y debe tener el permiso
  * SOLICITAR_PRUEBAS del CDU10.
@@ -144,9 +144,7 @@ public class SolicitudHttpHandler implements HttpHandler {
                 + "\nFecha: " + s.fecha().withNano(0);
     }
 
-    /**
-     * Lee la cabecera Authorization: Basic usuario:contraseña (CDU1).
-     */
+    /** Lee la cabecera Authorization: Basic usuario:contraseña (CDU1). */
     private Optional<Sesion> autenticar(HttpExchange exchange) {
         String cabecera = exchange.getRequestHeaders().getFirst("Authorization");
         if (cabecera == null || !cabecera.regionMatches(true, 0, "Basic ", 0, 6)) {

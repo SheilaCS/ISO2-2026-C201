@@ -150,11 +150,20 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
 
+### Ampliación en la Iteración 19
+
+**Fecha:** 03/12/2026
+
+**Decisión:** se añade la operación `GET /solicitudes/mias` y el método `listarPorMedico` de `ISolicitudService`, que devuelven las solicitudes del médico autenticado. Las operaciones existentes no cambian.
+
+**Justificación:** el CDU19 (RF11) necesita todas las solicitudes del médico para calcular sus estadísticas. El detalle está en la sección «Iteración 19».
+
 ### Trazabilidad
 
 - [Issue #10 — Entregar Iteración 2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/issues/10).
 - [PR #57 — Integración de CDU2](https://github.com/SheilaCS/ISO2-2026-C201/pull/57).
 - [PR #82 — Corrección del CDU2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/pull/82).
+- [PR #103 — Ampliación del CDU2 para el CDU19](https://github.com/SheilaCS/ISO2-2026-C201/pull/103).
 - [Documentación de la iteración 2](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-02).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
