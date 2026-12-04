@@ -8,6 +8,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +45,7 @@ public class SolicitudHttpHandlerTest {
 
         Solicitud solicitud;
         RuntimeException excepcion;
+        String medicoConsultado;
 
         @Override
         public Solicitud solicitarPrueba(
@@ -69,6 +71,12 @@ public class SolicitudHttpHandlerTest {
             }
 
             return Optional.ofNullable(solicitud);
+        }
+
+        @Override
+        public List<Solicitud> listarPorMedico(String medico) {
+            medicoConsultado = medico;
+            return solicitud == null ? List.of() : List.of(solicitud);
         }
     }
 
@@ -645,6 +653,46 @@ public void testCrearServidor()
 
     server.stop(0);
 }
+    @Test
+    @DisplayName("Listar mis solicitudes usa el médico de la sesión")
+    public void testListarMias() throws Exception {
+        servicio.solicitud = new Solicitud(5, 12, "medico.demo", "RM", "Dolor",
+                "Control", Prioridad.URGENTE, LocalDateTime.now());
 
+        HttpResponse<String> respuesta = get("/solicitudes/mias");
+
+        assertEquals(200, respuesta.statusCode());
+        assertTrue(respuesta.body().contains("Solicitud 5"));
+        assertEquals("medico.demo", servicio.medicoConsultado);
+    }
+
+    @Test
+    @DisplayName("Un médico sin solicitudes recibe una respuesta vacía")
+    public void testListarMiasVacio() throws Exception {
+        HttpResponse<String> respuesta = get("/solicitudes/mias");
+
+        assertEquals(200, respuesta.statusCode());
+        assertEquals("", respuesta.body());
+    }
+
+    @Test
+    @DisplayName("Listar mis solicitudes sin permiso devuelve 403")
+    public void testListarMiasSinPermiso() throws Exception {
+        roles.tienePermiso = false;
+
+        assertEquals(403, get("/solicitudes/mias").statusCode());
+        assertEquals(null, servicio.medicoConsultado);
+    }
+
+    @Test
+    @DisplayName("Listar mis solicitudes sin credenciales devuelve 401")
+    public void testListarMiasSinCredenciales() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + puerto + "/solicitudes/mias"))
+                .GET().build();
+
+        assertEquals(401, cliente.send(request,
+                HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
 
 }

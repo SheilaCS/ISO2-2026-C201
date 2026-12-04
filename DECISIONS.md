@@ -150,11 +150,20 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** 69 pruebas superadas: 30 del servidor y 39 del cliente.
 
+### Ampliación en la Iteración 19
+
+**Fecha:** 03/12/2026
+
+**Decisión:** se añade la operación `GET /solicitudes/mias` y el método `listarPorMedico` de `ISolicitudService`, que devuelven las solicitudes del médico autenticado. Las operaciones existentes no cambian.
+
+**Justificación:** el CDU19 (RF11) necesita todas las solicitudes del médico para calcular sus estadísticas. El detalle está en la sección «Iteración 19».
+
 ### Trazabilidad
 
 - [Issue #10 — Entregar Iteración 2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/issues/10).
 - [PR #57 — Integración de CDU2](https://github.com/SheilaCS/ISO2-2026-C201/pull/57).
 - [PR #82 — Corrección del CDU2 (RF06)](https://github.com/SheilaCS/ISO2-2026-C201/pull/82).
+- [PR #103 — Ampliación del CDU2 para el CDU19](https://github.com/SheilaCS/ISO2-2026-C201/pull/103).
 - [Documentación de la iteración 2](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-02).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -1037,6 +1046,71 @@ La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores n
 - [Rama de desarrollo de CDU18](https://github.com/SheilaCS/ISO2-2026-C201/tree/feature/cdu18-encuestas).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
+
+## Iteración 19 — CDU19: Estadísticas del médico (RF11)
+
+### Nueva operación en el CDU2: solicitudes del médico identificado
+
+**Fecha:** 03/12/2026
+
+**Decisión:** añadir al servidor de solicitudes (CDU2) la operación `GET /solicitudes/mias`, que devuelve las solicitudes del médico autenticado con el mismo formato que `GET /solicitudes/consultar`, separadas por una línea en blanco. Se añade `listarPorMedico(String medico)` a `ISolicitudService` y a `SolicitudServiceImpl`. El médico se toma siempre de la sesión, nunca de un parámetro.
+
+**Justificación:** el CDU2 solo permitía consultar una solicitud por su ID, y el RF11 necesita todas las del médico. El cambio solo añade una ruta y un método: no modifica las operaciones existentes ni su formato, por lo que los CDU que ya usan el CDU2 (CDU14 y CDU16) no se ven afectados (RNF-MAN-07). Tomar el médico de la sesión impide consultar las solicitudes de otro (RNF-SEG-02 y RNF-SEG-04). Se añaden 6 pruebas en `SolicitudServiceImplTest` y `SolicitudHttpHandlerTest`.
+
+### Acceso a los datos mediante una interfaz
+
+**Decisión:** el servicio no accede directamente a la lógica de otros módulos. Utiliza la interfaz `IFuentesEstadisticas` y su implementación `FuentesEstadisticasHttp`, que consulta sin modificar nada: `GET /solicitudes/mias` (CDU2, puerto 8083), `GET /citas/paciente?paciente=` y `GET /citas/consultar?id=` (CDU3, puerto 8080) y `GET /realizaciones` (CDU7, puerto 8086). Reenvía las credenciales del médico a los servidores que las exigen. Si un servidor no responde, responde 401/403 o devuelve datos mal formados, lanza `IllegalStateException`.
+
+**Justificación:** cumple el criterio de integración por interfaz del plan de calidad, con la misma pauta que el CDU14 y el CDU16, y permite probar el servicio con unas fuentes falsas.
+
+### Cálculo de las estadísticas
+
+**Decisión:** `EstadisticasServiceImpl` calcula, para las solicitudes del médico dentro del periodo elegido, el resultado `EstadisticasMedico`:
+
+- **Recursos:** total de solicitudes y número por tipo de prueba y por prioridad.
+- **Tiempos:** media de días desde la solicitud hasta su primera cita no cancelada, y hasta su realización.
+- **Adherencia:** porcentaje de pruebas realizadas sobre las solicitudes citadas. Una prueba realizada cuenta también como citada. Se informa además del número de citas canceladas y de pruebas realizadas con incidencia.
+
+El periodo (`desde` y `hasta`, formato AAAA-MM-DD) es opcional e incluye los dos extremos; si `desde` es posterior a `hasta`, se rechaza. Las citas y realizaciones de solicitudes de otros médicos no se cuentan. Si no hay datos para una media o para la adherencia, se muestra "sin datos".
+
+**Justificación:** el RF11 pide estadísticas de tiempos, recursos y adherencia. Son los datos que ya existen en los CDU2, CDU3 y CDU7, sin añadir almacenamiento nuevo.
+
+### Comunicación y permisos
+
+**Decisión:** comunicar `EstadisticasHttpClient` con `EstadisticasHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8096, configurable con la propiedad `estadisticas.puerto`. La operación es `GET /estadisticas/medico[?desde=&hasta=]`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `SOLICITAR_PRUEBAS` del CDU10. Responde 400 ante fechas incorrectas o un periodo invertido, 401 ante credenciales inválidas, 403 sin el permiso, 503 si un servidor de origen no está disponible y 500 ante un error interno, sin mostrar sus detalles.
+
+**Justificación:** las estadísticas son las de las pruebas que el médico solicita, por lo que se usa el mismo permiso que el CDU2, el CDU14 y el CDU16, sin añadir uno nuevo al CDU10. No existe ningún parámetro para pedir las estadísticas de otro médico. Se usa el puerto 8096 porque del 8080 al 8095 ya están ocupados.
+
+### Interfaz del cliente
+
+**Decisión:** construir `EstadisticasGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, con los campos `Usuario`, `Contraseña`, `Desde` y `Hasta` (opcionales), el botón `Consultar` y un área de resultado no editable. `ValidacionesEstadisticas` comprueba las credenciales, el formato de las fechas y que el periodo no esté invertido antes de enviar la petición. `EstadisticasGUI(EstadisticasHttpClient)` permite inyectar el cliente en las pruebas.
+
+**Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing, y evitar peticiones que el servidor rechazaría.
+
+### Versión
+
+**Decisión:** los módulos `servidor` y `cliente` pasan a `1.18.0-SNAPSHOT`, que es la versión prevista para la It19 en la Planificación, aunque el CDU17 (1.16.0) todavía no se haya integrado. El POM padre se mantiene en `1.1.0-SNAPSHOT`.
+
+**Justificación:** seguir la regla de versionado del plan (una versión de módulo por caso de uso), igual que se hizo con el CDU18, adelantado con su número previsto.
+
+### Pruebas
+
+**Decisión:** pruebas con clases de equivalencia, valores límite y pairwise, mediante `@ParameterizedTest`. El servicio se prueba con unas fuentes falsas, incluido el pairwise de `desde` × `hasta` (9 casos) y el periodo invertido por separado. Las fuentes, con un servidor HTTP falso. El servidor, arrancándolo en un puerto libre con la autenticación y los roles reales, con pruebas de acceso no autorizado: 5 casos de credenciales no válidas (401) y los roles paciente, administrativo y administrador (403), comprobando que no se calcula nada. En el cliente, las validaciones (con pairwise del periodo), el cliente HTTP y la pantalla.
+
+**Resultado:** 89 pruebas: 46 del servidor del CDU19, 6 nuevas del CDU2 y 37 del cliente. `mvn clean verify`: BUILD SUCCESS. Cobertura de líneas del 95,99 % en `estadisticas` y del 90,00 % en `cliente.estadisticas`.
+
+### Uso de la inteligencia artificial
+
+**Fecha:** 03/12/2026
+
+**Decisión:** el código y las pruebas del CDU19 se han generado con un asistente de IA (Claude) a partir de las convenciones del CDU14 y el CDU16. El integrante del equipo definió el alcance, creó y revisó cada clase, ejecutó las pruebas paso a paso, hizo la prueba manual y redactó la documentación.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha realizado o supervisado el equipo.
+
+### Trazabilidad
+
+- [Documentación de la iteración 19](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-19).
+- Issue #28 — Entregar Iteración 19 (RF11).
 
 
 ## Liberación v1.0.0 (MVP)

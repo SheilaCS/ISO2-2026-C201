@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.StringJoiner;
 
 import com.sescam.radiodiagnostico.autenticacion.AutenticacionServiceImpl;
 import com.sescam.radiodiagnostico.autenticacion.IAutenticacionService;
@@ -28,6 +29,7 @@ import com.sun.net.httpserver.HttpServer;
  * GET  /solicitudes                -> comprobar que el servidor funciona
  * POST /solicitudes/crear          -> crear una solicitud
  * GET  /solicitudes/consultar?id=  -> consultar una solicitud
+ * GET  /solicitudes/mias           -> solicitudes del médico identificado
  *
  * El usuario se identifica con el CDU1 y debe tener el permiso
  * SOLICITAR_PRUEBAS del CDU10.
@@ -58,7 +60,8 @@ public class SolicitudHttpHandler implements HttpHandler {
 
             boolean crear = "POST".equals(metodo) && ruta.equals("/solicitudes/crear");
             boolean consultar = "GET".equals(metodo) && ruta.equals("/solicitudes/consultar");
-            if (!crear && !consultar) {
+            boolean mias = "GET".equals(metodo) && ruta.equals("/solicitudes/mias");
+            if (!crear && !consultar && !mias) {
                 enviarRespuesta(exchange, 404, "No encontrado");
                 return;
             }
@@ -79,6 +82,8 @@ public class SolicitudHttpHandler implements HttpHandler {
 
             if (crear) {
                 crear(exchange, medico);
+            } else if (mias) {
+                listarMias(exchange, medico);
             } else {
                 consultar(exchange);
             }
@@ -118,6 +123,14 @@ public class SolicitudHttpHandler implements HttpHandler {
         } else {
             enviarRespuesta(exchange, 200, formatear(solicitud.get()));
         }
+    }
+
+    private void listarMias(HttpExchange exchange, String medico) throws IOException {
+        StringJoiner bloques = new StringJoiner("\n\n");
+        for (Solicitud s : servicio.listarPorMedico(medico)) {
+            bloques.add(formatear(s));
+        }
+        enviarRespuesta(exchange, 200, bloques.toString());
     }
 
     private static String formatear(Solicitud s) {
