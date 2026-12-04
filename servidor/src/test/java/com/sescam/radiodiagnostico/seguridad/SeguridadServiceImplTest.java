@@ -251,4 +251,14 @@ class SeguridadServiceImplTest {
                 UnsupportedOperationException.class,
                 () -> logs.add("otro"));
     }
+
+    @Test
+void accionEspacios() {
+
+    assertFalse(
+            servicio.registrarAuditoria(
+                    "admin",
+                    " ",
+                    "ok"));
+}
 }

@@ -810,4 +810,64 @@ void consultarPacienteErrorServidor() throws Exception {
 
     gui.dispose();
 }
+
+@Test
+void consultarInformeCero() throws Exception {
+
+    InformeGUIFake gui =
+            new InformeGUIFake();
+
+    ((JTextField) campo(gui, "txtUsuario"))
+            .setText("medico");
+
+    ((JPasswordField) campo(gui, "txtClave"))
+            .setText("demo");
+
+    ((JTextField) campo(gui, "txtIdInforme"))
+            .setText("0");
+
+    Method metodo =
+            InformeGUI.class.getDeclaredMethod(
+                    "consultarInforme");
+
+    metodo.setAccessible(true);
+
+    metodo.invoke(gui);
+
+    assertEquals(
+            "El ID de informe debe ser un entero positivo.",
+            gui.ultimoError);
+
+    gui.dispose();
+}
+
+@Test
+void consultarInformeNegativo() throws Exception {
+
+    InformeGUIFake gui =
+            new InformeGUIFake();
+
+    ((JTextField) campo(gui, "txtUsuario"))
+            .setText("medico");
+
+    ((JPasswordField) campo(gui, "txtClave"))
+            .setText("demo");
+
+    ((JTextField) campo(gui, "txtIdInforme"))
+            .setText("-1");
+
+    Method metodo =
+            InformeGUI.class.getDeclaredMethod(
+                    "consultarInforme");
+
+    metodo.setAccessible(true);
+
+    metodo.invoke(gui);
+
+    assertEquals(
+            "El ID de informe debe ser un entero positivo.",
+            gui.ultimoError);
+
+    gui.dispose();
+}
 }

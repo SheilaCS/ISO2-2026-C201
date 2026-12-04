@@ -88,4 +88,15 @@ class ValidacionesSolicitudesTest {
                 ValidacionesSolicitudes.validarPrioridad(
                         "LOQUESEA"));
     }
+@Test
+void validarTextoEspacios() {
+    assertFalse(
+            ValidacionesSolicitudes.validarTexto(" "));
+}
+
+@Test
+void prioridadVacia() {
+    assertFalse(
+            ValidacionesSolicitudes.validarPrioridad(""));
+}
 }
