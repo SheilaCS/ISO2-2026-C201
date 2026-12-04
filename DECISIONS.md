@@ -146,9 +146,9 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Pruebas
 
-**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 2", apartado "Pruebas".
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. Las tablas de casos de uso y de clases de equivalencia están en la wiki, página "Iteración 2", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 69 pruebas superadas: 30 del servidor y 39 del cliente.
 
 ### Trazabilidad
 
@@ -342,9 +342,9 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Pruebas
 
-**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 5", apartado "Pruebas".
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. Las tablas de casos de uso y de clases de equivalencia están en la wiki, página "Iteración 5", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 65 pruebas superadas: 23 del servidor y 42 del cliente.
 
 ### Trazabilidad
 
@@ -494,9 +494,9 @@ Además de implementar la gestión de roles, se lleva a cabo una integración de
 
 ### Pruebas
 
-**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 8", apartado "Pruebas".
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. Las tablas de casos de uso y las clases de equivalencia están en la wiki, página "Iteración 8", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 73 pruebas superadas: 26 del servidor y 47 del cliente.
 
 ### Trazabilidad
 
@@ -660,11 +660,11 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Pruebas
 
-**Decisión:** mantener las pruebas en `src/test/java`, con `@DisplayName` en español y la estructura preparar, ejecutar y comprobar. Los casos se diseñan con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 11", apartado "Pruebas".
+**Decisión:** mantener las pruebas en `src/test/java`, con `@DisplayName` en español y la estructura preparar, ejecutar y comprobar. Los casos se diseñan con clases de equivalencia, valores límite y conjetura de errores. Las tablas están en la wiki, página "Iteración 11", apartado "Pruebas".
 
 Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMINISTRATIVO` reciben 403 al consultar la auditoría y que el intento queda registrado. También se comprueba que, al conceder `CONSULTAR_AUDITORIA` a otro rol, este obtiene acceso.
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 55 pruebas superadas: 30 del servidor y 25 del cliente.
 
 ### Trazabilidad
 
