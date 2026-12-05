@@ -1168,7 +1168,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 ### Trazabilidad
 
 - [Issue #26 — CDU17: Entregar Iteración 17 (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/issues/26).
-- [PR #XX — CDU17: Consultar seguimiento (paciente) (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [PR #104 — CDU17: Consultar seguimiento (paciente) (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/pull/104).
 - [Documentación de la iteración 17](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-17).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
@@ -1333,6 +1333,92 @@ El periodo (`desde` y `hasta`, formato AAAA-MM-DD) es opcional e incluye los dos
 
 - [Documentación de la iteración 19](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-19).
 - Issue #28 — Entregar Iteración 19 (RF11).
+
+
+## Iteración 20 — CDU20: Generar informes operativos (RF16)
+
+### Servicio y origen de los datos
+
+**Decisión:** definir el contrato en `IInformesOperativosService`, implementado por `InformesOperativosServiceImpl`, que no guarda datos propios. Los datos se obtienen a través de la interfaz `IFuentesOperativas`, cuya implementación real, `FuentesOperativasHttp`, consulta en directo los servidores de los que depende el RF16:
+
+- Citas (CDU3, RF13): `GET /citas/consultar?id=`.
+- Agendas (CDU6, RF14): `GET /agendas/consultar?idMedico=`.
+- Listas de espera (CDU15, RF15): `GET /listaespera`.
+
+Cada informe se representa con un record: `InformeOcupacion` (con un `OcupacionMedico` por médico), `InformeEsperas` e `InformeCancelaciones`. El periodo se representa con `PeriodoInforme`.
+
+**Justificación:** según la página "Requisitos y casos de uso", el RF16 depende del RF13, el RF14 y el RF15, porque agrega la ocupación, las esperas y las cancelaciones que gestionan esos casos de uso. Consultarlos por HTTP evita duplicar sus datos y no obliga a modificar ningún módulo ya integrado (RNF-MAN-07), con la misma pauta que el CDU14, el CDU17 y el CDU19. La interfaz `IFuentesOperativas` permite sustituir los servidores reales por un doble en las pruebas.
+
+### Obtención de las citas
+
+**Decisión:** como el servidor de citas no ofrece un listado completo, `FuentesOperativasHttp` consulta las citas una a una (`GET /citas/consultar?id=1`, `2`, `3`…) hasta encontrar la primera que no existe. El número máximo de consultas se limita con la propiedad `informesoperativos.maximoCitas` (por defecto, 10 000).
+
+**Justificación:** el CDU3 asigna los identificadores de forma consecutiva desde 1 y nunca borra citas (las canceladas se conservan con el estado `CANCELADA`), por lo que la primera que no existe marca el final. Así se obtienen todas las citas sin añadir una operación de listado al CDU3. El límite evita un bucle demasiado largo si el servidor de citas respondiera de forma inesperada.
+
+### Cálculo de los informes
+
+**Decisión:** los informes se calculan así:
+
+- **Ocupación de agendas:** para cada médico indicado, se cuentan los horarios de su agenda dentro del periodo y cuántos tienen al menos una cita no cancelada cuya fecha y hora caen dentro del horario. El informe muestra, por médico y en total, los horarios ocupados, los libres y el porcentaje de ocupación.
+- **Tiempos de espera:** para las solicitudes que siguen en la lista de espera, se calculan los días transcurridos desde la fecha de la solicitud hasta hoy. El informe muestra el número de solicitudes por prioridad, la espera media y la espera máxima.
+- **Cancelaciones:** para las citas del periodo, se cuentan las canceladas y su porcentaje, y las que tienen un cambio solicitado por el paciente.
+
+**Justificación:** un horario sin cita es un hueco libre, con el mismo criterio que el CDU15. Las citas no guardan el médico, por lo que una cita se asocia al horario de la agenda en el que cae su fecha y hora. La espera se calcula con la lista de espera porque es el dato de espera que ofrece el RF15, del que depende el RF16.
+
+### Reglas de negocio
+
+**Decisión:** aplicar las siguientes reglas:
+
+- El periodo es obligatorio en los informes de ocupación y de cancelaciones. Las fechas tienen el formato AAAA-MM-DD, la final no puede ser anterior a la inicial y el periodo no puede superar 366 días.
+- El informe de ocupación necesita entre 1 y 20 identificadores de médico, enteros mayores que 0 y separados por comas. Los repetidos se cuentan una sola vez.
+- El informe de tiempos de espera no necesita periodo: se calcula a fecha de hoy.
+- El sistema no modifica ningún dato: los informes solo consultan.
+
+**Justificación:** limitar el periodo y el número de médicos evita informes demasiado costosos de calcular, porque cada uno se genera con los datos actuales de tres servidores.
+
+### Comunicación y permisos
+
+**Decisión:** comunicar `InformesOperativosHttpClient` con `InformesOperativosHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8097, configurable con la propiedad `informesoperativos.puerto`. Las operaciones son `GET /informes-operativos`, `GET /informes-operativos/ocupacion?desde=&hasta=&medicos=`, `GET /informes-operativos/esperas`, `GET /informes-operativos/cancelaciones?desde=&hasta=` y `GET /informes-operativos/completo?desde=&hasta=&medicos=`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `GESTIONAR_AGENDAS` del CDU10. Responde 400 ante datos no válidos, 401 ante credenciales inválidas, 403 sin el permiso y 503 si alguno de los servidores de los que depende no está disponible o rechaza la petición.
+
+**Justificación:** el actor del RF16 es el personal administrativo, que es quien tiene por defecto el permiso `GESTIONAR_AGENDAS`. Se reutiliza este permiso, igual que el CDU8 reutiliza `REGISTRAR_REALIZACION`, para no modificar el CDU10, ya integrado. Las credenciales del administrativo se reenvían al servidor de listas de espera, que también las exige, de modo que cada servidor aplica su propio control de acceso. El puerto 8097 es el siguiente libre: el 8096 lo usan el CDU17 y el CDU19, y el 8100 el CDU22.
+
+### Interfaz del cliente
+
+**Decisión:** construir `InformesOperativosGUI` con `JFrame` y `DISPOSE_ON_CLOSE`, con los campos `Usuario`, `Contraseña`, `Desde`, `Hasta` e `ID Médicos`, y los botones `Ocupación de agendas`, `Tiempos de espera`, `Cancelaciones` e `Informe completo`. El resultado se muestra en un `JTextArea` no editable con letra de ancho fijo. `ValidacionesInformesOperativos` comprueba los datos antes de enviarlos, con los mismos límites que el servidor. La contraseña se limpia de memoria tras utilizarla. `mostrarError(String)` es `protected` e `InformesOperativosGUI(InformesOperativosHttpClient)` permite inyectar un cliente simulado para las pruebas.
+
+**Justificación:** mantener la misma pauta visual y de inyección de dependencias que el resto de pantallas Swing del proyecto. Cada botón solo exige los campos que necesita su informe.
+
+### Versión del módulo
+
+**Decisión:** los módulos `servidor` y `cliente` pasan a `1.19.0-SNAPSHOT`, la versión asignada al CDU20 en el plan de versiones de los módulos (trabajo teórico 1, apartado 4.5.3 y Tabla 32). El POM padre no cambia.
+
+**Justificación:** cada caso de uso integrado sube una versión menor de los módulos, y el sufijo `-SNAPSHOT` se mantiene hasta la siguiente liberación.
+
+### Alcance
+
+**Decisión:** los informes se muestran en pantalla como texto y no se guardan ni se exportan. La ocupación se calcula para los médicos que indica el administrativo, y la espera solo con las solicitudes que siguen en la lista de espera.
+
+**Justificación:** el CDU6 no ofrece un listado de médicos, y el CDU3 no guarda el médico de cada cita ni el CDU15 la fecha en que se citó cada solicitud. Añadir esas operaciones obligaría a modificar módulos ya integrados; se deja como mejora para una iteración posterior. El formato de texto de los informes podrá reutilizarse en el CDU21 (RF21, estadísticas globales), que depende del RF16.
+
+### Pruebas
+
+**Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite, conjetura de errores y casos de acceso no autorizado. El servicio se prueba con un doble de `IFuentesOperativas` y una fecha fija, y `FuentesOperativasHttp` con servidores falsos de citas, agendas y listas de espera. La tabla de casos está en la wiki, página "Iteración 20", apartado "Pruebas".
+
+**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU3, CDU6, CDU10 y CDU15). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales de citas, agendas y listas de espera antes de integrarlo. Las pruebas son de Miriam.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
+
+### Trazabilidad
+
+- [Issue #29 — CDU20: Entregar Iteración 20 (RF16)](https://github.com/SheilaCS/ISO2-2026-C201/issues/29).
+- [PR #XX — CDU20: Generar informes operativos (RF16)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [Documentación de la iteración 20](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-20).
+
+La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
 
 ## Liberación v1.0.0 (MVP)
