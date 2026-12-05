@@ -121,7 +121,7 @@ Las entradas no válidas se mantienen en `AutenticacionServiceImplTest`. Cada un
 
 El conjunto del CDU1 contiene 30 ejecuciones de prueba: 18 del servidor y 12 del cliente. Las pruebas del cliente no se han modificado en esta ampliación y conservan su ejecución documentada anterior.
 
-La ampliación está subida en una PR. Su aprobación e integración se acreditan mediante el historial de esa PR.
+La ampliación está integrada en `develop` mediante la [PR #107](https://github.com/SheilaCS/ISO2-2026-C201/pull/107).
 
 ### Pruebas de acceso no autorizado
 
@@ -135,7 +135,8 @@ El control de las acciones reservadas a cada rol se prueba en los casos de uso q
 
 ### Uso de IA en la ampliación
 
-Hemos utilizado IA como apoyo para preparar la prueba parametrizada y redactar la documentación.
+Hemos utilizado IA como apoyo para preparar la prueba parametrizada. Mateo ha incorporado la clase y ejecutado las pruebas del servidor para comprobar el resultado.
+
 ### Trazabilidad
 
 - [Issue #9 — Entregar Iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/issues/9).
@@ -143,7 +144,7 @@ Hemos utilizado IA como apoyo para preparar la prueba parametrizada y redactar l
 - [PR #37 — Revisión de tests y eliminación del simulador](https://github.com/SheilaCS/ISO2-2026-C201/pull/37).
 - [PR #40 — Ampliación de casos de prueba](https://github.com/SheilaCS/ISO2-2026-C201/pull/40).
 - [PR #50 — Pruebas de la pantalla de inicio de sesión](https://github.com/SheilaCS/ISO2-2026-C201/pull/50).
-- Rama de la ampliación pairwise: `hotfix/tests-pairwise-cdu01`.
+- [PR #107 — Ampliación de las pruebas pairwise del CDU1](https://github.com/SheilaCS/ISO2-2026-C201/pull/107).
 - [Documentación de la iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-01).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
