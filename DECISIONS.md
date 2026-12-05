@@ -922,7 +922,7 @@ Las citas canceladas no cuentan como activas. Si una solicitud tiene varias cita
 
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite y conjetura de errores. El servicio se prueba con un doble de `IFuentesEstado`, y `FuentesEstadoHttp` con servidores falsos. La tabla de casos está en la wiki, página "Iteración 14", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 81 pruebas superadas: 47 del servidor y 34 del cliente.
 
 ### Uso de la inteligencia artificial
 
@@ -1163,7 +1163,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite, conjetura de errores y casos de acceso no autorizado. El servicio se prueba con `ProveedorSeguimientosEnMemoria` y un vínculo de prueba, y `ProveedorSeguimientosHttp` con un servidor falso del CDU16. La tabla de casos está en la wiki, página "Iteración 17", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 120 pruebas superadas: 79 del servidor y 41 del cliente.
 
 ### Trazabilidad
 
