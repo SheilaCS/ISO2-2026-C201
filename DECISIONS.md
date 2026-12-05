@@ -1163,7 +1163,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite, conjetura de errores y casos de acceso no autorizado. El servicio se prueba con `ProveedorSeguimientosEnMemoria` y un vínculo de prueba, y `ProveedorSeguimientosHttp` con un servidor falso del CDU16. La tabla de casos está en la wiki, página "Iteración 17", apartado "Pruebas".
 
-**Resultado:** 120 pruebas superadas: 79 del servidor y 41 del cliente.
+**Resultado:** 118 pruebas superadas: 77 del servidor y 41 del cliente.
 
 ### Trazabilidad
 
@@ -1404,7 +1404,7 @@ Cada informe se representa con un record: `InformeOcupacion` (con un `OcupacionM
 
 **Decisión:** mantener las pruebas en `src/test/java`, con clases de equivalencia, valores límite, conjetura de errores y casos de acceso no autorizado. El servicio se prueba con un doble de `IFuentesOperativas` y una fecha fija, y `FuentesOperativasHttp` con servidores falsos de citas, agendas y listas de espera. La tabla de casos está en la wiki, página "Iteración 20", apartado "Pruebas".
 
-**Resultado:** [X] pruebas superadas: [X] del servidor y [X] del cliente.
+**Resultado:** 148 pruebas superadas: 74 del servidor y 74 del cliente.
 
 ### Uso de la inteligencia artificial
 
@@ -1415,7 +1415,7 @@ Cada informe se representa con un record: `InformeOcupacion` (con un `OcupacionM
 ### Trazabilidad
 
 - [Issue #29 — CDU20: Entregar Iteración 20 (RF16)](https://github.com/SheilaCS/ISO2-2026-C201/issues/29).
-- [PR #XX — CDU20: Generar informes operativos (RF16)](https://github.com/SheilaCS/ISO2-2026-C201/pull/XX).
+- [PR #113 — CDU20: Generar informes operativos (RF16)](https://github.com/SheilaCS/ISO2-2026-C201/pull/113).
 - [Documentación de la iteración 20](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-20).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
