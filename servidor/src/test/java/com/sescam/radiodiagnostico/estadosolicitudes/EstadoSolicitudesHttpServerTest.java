@@ -523,4 +523,25 @@ void agendaIdCero()
             400,
             c.getResponseCode());
 }
+
+@Test
+void agendaIdNegativo()
+        throws Exception {
+
+    HttpURLConnection c =
+            (HttpURLConnection)
+                    new URL(
+                            "http://127.0.0.1:"
+                                    + puerto
+                                    + "/estado-solicitudes/agenda?idMedico=-1")
+                            .openConnection();
+
+    c.setRequestProperty(
+            "Authorization",
+            auth());
+
+    assertEquals(
+            400,
+            c.getResponseCode());
+}
 }
