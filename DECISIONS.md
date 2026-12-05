@@ -1368,195 +1368,107 @@ Las tablas de clases de equivalencia, de valores límite y de casos pairwise est
 
 ## Iteración 22 — CDU22: Configurar integraciones (RF20)
 
-### Alcance de la implementación
+### Alcance
 
-**Decisión:** implementar la configuración de los cuatro sistemas externos previstos en RF20: `SSO`, `HCE`, `ADMISION` y `RIS_PACS`.
+**Decisión:** implementar la configuración de los sistemas `SSO`, `HCE`, `ADMISION` y `RIS_PACS`.
 
-Cada configuración contiene el sistema, la dirección del servicio y su estado activo o inactivo. Permitimos guardar, consultar, listar y cambiar el estado de las configuraciones.
+Permitimos guardar, consultar, listar y activar/desactivar configuraciones, comprobar su disponibilidad HTTP y consultar la auditoría.
 
-**Justificación:** disponer de una configuración separada para cada sistema y mantener la misma organización por módulos utilizada en el proyecto.
+**Justificación:** proporcionar al administrador la gestión de las conexiones previstas en RF20, siguiendo la estructura del proyecto.
 
-**Limitación:** esta implementación gestiona configuraciones y comprueba disponibilidad HTTP. No implementa autenticación corporativa SSO, intercambio de historias clínicas, admisión ni operaciones DICOM, HL7 o FHIR. Tampoco sustituye la autenticación local del CDU1. Estas partes de RF20 quedan pendientes.
+**Limitación:** configurar un endpoint y comprobar su respuesta HTTP no implementa el intercambio funcional con el sistema externo. La autenticación sigue siendo local y no se implementan operaciones corporativas SSO, HCE, admisión, DICOM, HL7 o FHIR.
 
-El estado activo permite realizar la comprobación de disponibilidad; no pone en marcha automáticamente una integración externa.
+El trabajo teórico también contempla sustituir la autenticación local por SSO en CDU22. Esa parte no está implementada y debe conciliarse con el alcance acordado antes de declarar RF20 completamente cerrado.
 
 ### Organización del código
 
-**Decisión:** separar los datos, la lógica de configuración, la comprobación HTTP, el servidor y la pantalla.
+**Decisión:** separar contrato, implementación, datos, comunicación y presentación.
 
-| Clase | Responsabilidad |
-|---|---|
-| `SistemaExterno` | Identifica los cuatro sistemas configurables. |
-| `ConfiguracionIntegracion` | Representa y valida una configuración inmutable. |
-| `IntegracionesService` | Guarda, consulta, lista y cambia el estado de las configuraciones. |
-| `ComprobadorConexionHttp` | Comprueba la respuesta HTTP del endpoint configurado. |
-| `IntegracionesHttpServer` | Atiende las peticiones y aplica autenticación, autorización y auditoría. |
-| `IntegracionesHttpClient` | Gestiona las peticiones y respuestas del cliente. |
-| `IntegracionesGUI` | Presenta el formulario, la tabla y las operaciones disponibles. |
+- `IIntegracionesService`: contrato del servicio.
+- `IntegracionesServiceImpl`: gestión de configuraciones en memoria.
+- `ConfiguracionIntegracion` y `SistemaExterno`: datos y validación.
+- `ComprobadorConexionHttp`: comprobación de disponibilidad.
+- `IntegracionesHttpServer`: operaciones HTTP y control de acceso.
+- `IntegracionesHttpClient`: comunicación del cliente.
+- `IntegracionesGUI`: pantalla Swing.
 
-**Justificación:** mantener responsabilidades separadas sin añadir clases que no aporten una función concreta.
+Tras la revisión de la PR #109, añadimos la interfaz y renombramos `IntegracionesService` a `IntegracionesServiceImpl`. Adaptamos el servidor y los tests sin cambiar las reglas de negocio.
 
-### Almacenamiento de las configuraciones
+**Justificación:** mantener la estructura de los demás módulos y hacer que el servidor dependa del contrato del servicio.
 
-**Decisión:** utilizar un `EnumMap` en memoria, con una configuración por sistema.
+### Almacenamiento y validación
 
-Guardar de nuevo un sistema sustituye su configuración anterior. La nueva configuración se valida antes de modificar el mapa, por lo que un dato incorrecto no sobrescribe la configuración existente.
+**Decisión:** guardar una configuración por sistema en un `EnumMap` en memoria.
 
-Los métodos del servicio están sincronizados y el listado devuelve una copia inmutable.
+Una configuración válida sustituye la anterior. Si la validación falla, se conservan los datos existentes. Los métodos están sincronizados y el listado devuelve una copia inmutable.
 
-**Justificación:** seguir el almacenamiento en memoria utilizado en otros módulos y proteger el acceso concurrente desde el servidor HTTP.
+Admitimos direcciones HTTP y HTTPS con servidor válido y puerto explícito entre 1 y 65535, o sin puerto explícito. Rechazamos sistemas nulos, direcciones ausentes o incorrectas, credenciales en la URL, parámetros de consulta y fragmentos. Eliminamos los espacios exteriores.
 
-**Limitación:** las configuraciones se pierden al reiniciar el proceso y no se distribuyen automáticamente a los demás módulos.
+**Justificación:** mantener configuraciones coherentes y evitar almacenar secretos en las direcciones.
 
-### Validación de las direcciones
+**Limitación:** las configuraciones se pierden al reiniciar y no se aplican automáticamente a otros módulos. Activar una configuración no inicia una integración funcional.
 
-**Decisión:** admitir direcciones absolutas HTTP y HTTPS con un servidor válido.
+### Acceso y auditoría
 
-Rechazamos:
+**Decisión:** reutilizar la autenticación del CDU1 mediante HTTP Basic y la gestión de roles del CDU10.
 
-- Sistema nulo.
-- Dirección nula, vacía o en blanco.
-- Dirección mal formada o sin servidor.
-- Esquemas distintos de HTTP y HTTPS.
-- Credenciales incluidas en la dirección.
-- Parámetros de consulta y fragmentos.
-- Puerto 0 o superior a 65535.
+Exigimos rol `ADMINISTRADOR` y permiso `CONFIGURAR_PARAMETROS`. La consulta de auditoría exige además `CONSULTAR_AUDITORIA`.
 
-Se eliminan los espacios exteriores de la dirección.
+- Credenciales incorrectas o ausentes: 401.
+- Rol o permisos insuficientes: 403.
 
-**Justificación:** definir un contrato concreto para los endpoints HTTP de esta implementación y evitar almacenar credenciales en las direcciones.
+Registramos mediante el servicio del CDU11 las operaciones de guardar, cambiar estado y comprobar disponibilidad. Los registros identifican usuario, acción, sistema y resultado, sin incluir contraseñas, cabeceras de autorización ni direcciones.
 
-Los puertos explícitos válidos están comprendidos entre 1 y 65535. También se permiten direcciones sin puerto explícito.
+**Justificación:** reutilizar los servicios existentes y mantener trazabilidad de los cambios.
 
-Esta validación no certifica que el endpoint corresponda a un SSO, HCE, sistema de admisión o RIS/PACS.
+**Limitación:** esta instancia de auditoría es local al proceso de integraciones; no comparte automáticamente registros con el servidor independiente del CDU11. El servidor escucha en la interfaz local; un despliegue remoto requeriría proteger el transporte mediante HTTPS.
 
-### Autenticación y autorización
+### Comunicación HTTP
 
-**Decisión:** reutilizar `IAutenticacionService` y `AutenticacionServiceImpl` del CDU1 para autenticar las peticiones mediante HTTP Basic.
-
-Para acceder a las operaciones exigimos:
-
-- Rol `ADMINISTRADOR`, consultado mediante `IRolesService`.
-- Permiso `CONFIGURAR_PARAMETROS`.
-
-La consulta de auditoría exige además `CONSULTAR_AUDITORIA`.
-
-**Justificación:** reutilizar la gestión de roles del CDU10 y el permiso existente de configuración, sin añadir un permiso nuevo en esta implementación.
-
-Exigimos tanto el rol como el permiso. Conceder `CONFIGURAR_PARAMETROS` a otro rol no le permite administrar integraciones.
-
-**Resultados:** credenciales ausentes o incorrectas devuelven 401; un usuario sin el rol o los permisos exigidos recibe 403.
-
-El servidor escucha en la interfaz local. HTTP Basic se utiliza para la demostración local; una conexión remota requeriría proteger el transporte mediante HTTPS.
-
-### Auditoría de las operaciones
-
-**Decisión:** reutilizar `ISeguridadService` y `SeguridadServiceImpl` del CDU11.
-
-Registramos las operaciones de guardar configuración, cambiar estado y comprobar disponibilidad. Los detalles incluyen el sistema, el estado o el resultado HTTP, sin registrar contraseñas, cabeceras de autorización ni direcciones.
-
-**Justificación:** dejar constancia del usuario y de la operación realizada evitando incluir datos sensibles innecesarios.
-
-La auditoría se consulta mediante `GET /integraciones/auditoria`.
-
-**Limitación:** los registros se mantienen en la instancia de auditoría del servidor de integraciones. No se comparten automáticamente con el proceso independiente del CDU11 y se pierden al reiniciar.
-
-### Comunicación entre cliente y servidor
-
-**Decisión:** utilizar HTTP con formularios codificados en UTF-8 y respuestas de texto con campos codificados como formulario.
-
-El puerto predeterminado es `8100`, configurable mediante la propiedad `integraciones.puerto`.
+**Decisión:** utilizar formularios UTF-8 y el puerto predeterminado `8100`, configurable mediante `integraciones.puerto`.
 
 | Operación | Método y ruta |
 |---|---|
-| Listar configuraciones | `GET /integraciones` |
-| Consultar un sistema | `GET /integraciones?sistema=...` |
-| Guardar configuración | `POST /integraciones` |
-| Cambiar estado | `POST /integraciones/estado` |
-| Comprobar disponibilidad | `POST /integraciones/comprobar` |
-| Consultar auditoría | `GET /integraciones/auditoria` |
+| Listar | GET `/integraciones` |
+| Consultar | GET `/integraciones?sistema=...` |
+| Guardar | POST `/integraciones` |
+| Cambiar estado | POST `/integraciones/estado` |
+| Comprobar disponibilidad | POST `/integraciones/comprobar` |
+| Consultar auditoría | GET `/integraciones/auditoria` |
 
-**Justificación:** mantener el estilo de comunicación utilizado por los módulos existentes y permitir probar el servidor con puertos asignados automáticamente.
+Además de 401 y 403, devolvemos 400 ante datos incorrectos, 404 si no existe la ruta o configuración, 405 ante métodos no permitidos, 409 ante estados incompatibles, 413 ante cuerpos superiores a 16 384 bytes, 415 ante formatos incorrectos y 500 ante errores internos.
 
-### Tratamiento de errores HTTP
+Rechazamos parámetros repetidos y añadimos `Cache-Control: no-store`.
 
-**Decisión:** devolver códigos diferenciados según el resultado.
+### Comprobación de disponibilidad
 
-| Código | Situación |
-|---|---|
-| 200 | Operación atendida correctamente. |
-| 400 | Datos o formulario incorrectos. |
-| 401 | Credenciales ausentes, incorrectas o mal formadas. |
-| 403 | Rol o permisos insuficientes. |
-| 404 | Ruta inexistente o sistema sin configuración. |
-| 405 | Método no permitido para la ruta. |
-| 409 | Operación incompatible con el estado de la configuración. |
-| 413 | Cuerpo superior a 16 384 bytes. |
-| 415 | Petición de modificación sin formato de formulario. |
-| 500 | Error interno no previsto. |
+**Decisión:** enviar HEAD únicamente a configuraciones activas, sin seguir redirecciones ni reenviar credenciales del administrador.
 
-Se rechazan los parámetros repetidos y se añade `Cache-Control: no-store` a las respuestas.
-
-**Justificación:** permitir que el cliente distinga los errores de datos, acceso y estado, sin mostrar detalles internos ante errores inesperados.
-
-### Comprobación de disponibilidad HTTP
-
-**Decisión:** realizar una petición `HEAD` al endpoint de una configuración activa.
-
-No seguimos redirecciones ni enviamos credenciales del administrador al sistema externo. Se utiliza un tiempo máximo de conexión y petición de cinco segundos.
-
-Interpretamos como resultado satisfactorio una respuesta entre 200 y 299. El resto de respuestas se informa junto con su código:
-
-- 401 y 403 indican que el endpoint responde, pero exige autorización.
-- 405 indica que no permite `HEAD` y que esta comprobación no puede confirmar su disponibilidad.
-- Los fallos de comunicación devuelven un resultado controlado con código 0.
-- Una configuración desactivada no provoca ninguna petición externa.
+El tiempo máximo de conexión y petición es de cinco segundos. Una respuesta 200–299 se considera satisfactoria. Los códigos 401/403 indican que el endpoint exige autorización; 405 indica que no permite HEAD. Los fallos de comunicación se devuelven de forma controlada con código 0.
 
 **Justificación:** comprobar la respuesta HTTP sin descargar información del sistema externo.
 
-La respuesta de nuestra operación puede ser 200 aunque el endpoint no esté disponible: el resultado externo se expresa mediante `disponible`, `codigoHttp` y `mensaje`.
+El 200 de nuestra operación indica que se ha obtenido un resultado; la disponibilidad externa se expresa mediante `disponible`, `codigoHttp` y `mensaje`. No certifica compatibilidad de protocolos ni integración funcional.
 
-**Limitación:** una respuesta HTTP correcta no demuestra compatibilidad de protocolos ni integración funcional con el sistema externo.
+### Pantalla y credenciales
 
-### Comportamiento del cliente
+**Decisión:** ejecutar las peticiones con `SwingWorker`, desactivando los controles durante la operación y recuperándolos al terminar.
 
-**Decisión:** ejecutar las operaciones mediante `SwingWorker`, desactivando los controles durante la petición y recuperándolos al finalizar.
+La pantalla valida los campos obligatorios, muestra los resultados en una tabla no editable y permite rellenar el formulario seleccionando una fila.
 
-La pantalla comprueba las credenciales obligatorias y la dirección vacía al guardar. El servidor mantiene la validación completa de la configuración.
+Limpiamos el array y el campo de contraseña, y eliminamos la referencia a la autorización al finalizar. El cliente espera cinco segundos en operaciones normales y diez en la comprobación externa.
 
-Las filas de la tabla no son editables. Seleccionar una fila rellena el formulario y el botón Limpiar reinicia sus campos.
+**Justificación:** evitar bloqueos de la interfaz y limitar la conservación de credenciales.
 
-El cliente limpia el array de contraseña y vacía el campo después de preparar la operación. Al finalizar, elimina su referencia a la autorización HTTP Basic.
+### Diseño de pruebas
 
-**Justificación:** evitar que las peticiones bloqueen la interfaz, impedir operaciones simultáneas desde la pantalla y limitar la conservación de credenciales.
+**Decisión:** seleccionar datos mediante clases de equivalencia, valores límite y conjetura de errores.
 
-El tiempo de espera del cliente es de cinco segundos para las operaciones normales y diez para la comprobación externa, dejando margen para recibir la respuesta del servidor.
+Comprobamos los cuatro sistemas, HTTP/HTTPS, ambos estados, datos ausentes, direcciones incorrectas, permisos, formularios y fallos de comunicación. Probamos los puertos 1 y 65535 como límites válidos y 0 y 65536 como adyacentes no válidos.
 
-### Diseño de pruebas: clases de equivalencia y valores límite
+Cada dato incorrecto se prueba manteniendo válidos los demás.
 
-**Decisión:** seleccionar los casos según el contrato de configuración y los resultados esperados.
-
-Las clases válidas incluyen los cuatro sistemas, los esquemas HTTP y HTTPS y los dos estados.
-
-Las clases no válidas incluyen datos obligatorios ausentes, direcciones incorrectas, esquemas no admitidos, credenciales en la dirección, parámetros, fragmentos y puertos fuera del rango.
-
-Se prueban los puertos 1 y 65535 como límites válidos, y 0 y 65536 como valores adyacentes no válidos.
-
-Cada entrada incorrecta se prueba manteniendo válidas las demás.
-
-**Justificación:** comprobar las reglas de forma identificable y evitar que varios errores en un mismo caso se oculten entre sí.
-
-### Combinaciones pairwise
-
-**Decisión:** incluir la prueba parametrizada `guardaCombinacionesPairwise` en `IntegracionesServiceTest`.
-
-Los factores seleccionados son:
-
-- Sistema: cuatro valores.
-- Esquema: HTTP y HTTPS.
-- Estado: activo e inactivo.
-
-El producto completo contiene 4 × 2 × 2 = 16 combinaciones. Seleccionamos ocho filas que cubren todos los pares entre los tres factores.
+La prueba `guardaCombinacionesPairwise` combina sistema, esquema y estado mediante ocho ejecuciones que cubren todos los pares. El producto completo tendría 16 combinaciones.
 
 | Sistema | Esquema | Activa |
 |---|---|---|
@@ -1569,15 +1481,11 @@ El producto completo contiene 4 × 2 × 2 = 16 combinaciones. Seleccionamos ocho
 | RIS_PACS | HTTP | No |
 | RIS_PACS | HTTPS | Sí |
 
-**Justificación:** comprobar las interacciones por pares con una correspondencia directa entre la tabla y las ejecuciones del test.
+Los tests HTTP utilizan servidores locales con puertos automáticos. La pantalla se prueba con un cliente falso. No se requieren sistemas corporativos reales.
 
-Estas pruebas comprueban el almacenamiento de configuraciones; no establecen conexiones HTTPS con sistemas externos.
+### Resultados y verificación
 
-### Organización y resultados de las pruebas
-
-**Decisión:** mantener las pruebas en `src/test/java` de cada módulo y utilizar servidores HTTP locales de prueba con puertos automáticos.
-
-| Clase | Ejecuciones |
+| Clase de pruebas | Ejecuciones |
 |---|---:|
 | `IntegracionesServiceTest` | 32 |
 | `IntegracionesHttpServerTest` | 34 |
@@ -1586,41 +1494,16 @@ Estas pruebas comprueban el almacenamiento de configuraciones; no establecen con
 | `IntegracionesGUITest` | 12 |
 | **Total** | **134** |
 
-Las pruebas del servicio comprueban las configuraciones, las validaciones, las sustituciones y los cambios de estado.
+Las pruebas realizadas han terminado correctamente. Tras introducir la interfaz y renombrar la implementación, `mvn clean verify` vuelve a finalizar con `BUILD SUCCESS`.
 
-Las del servidor HTTP comprueban las operaciones, los rechazos 401/403, las rutas, los métodos, los formularios y la auditoría.
+La cobertura se documentará con las cifras del informe JaCoCo generado en esta última ejecución, sustituyendo las anteriores. Se utiliza como comprobación complementaria del diseño de pruebas.
 
-Las del comprobador utilizan endpoints locales simulados para comprobar respuestas HTTP, redirecciones, configuraciones desactivadas y fallos de conexión.
+### Trazabilidad y uso de IA
 
-Las del cliente comprueban peticiones, codificación UTF-8, errores y credenciales. Las de la pantalla utilizan un cliente falso y comprueban validaciones, operaciones, resultados, tabla y limpieza de contraseña.
+- Rama: `feature/cdu22-integraciones`.
+- [PR #109 — Configuración de integraciones](https://github.com/SheilaCS/ISO2-2026-C201/pull/109).
+- Las correcciones de la revisión se incorporan a la misma rama y PR.
 
-**Resultado:** las ejecuciones realizadas han terminado correctamente. La verificación completa mediante `mvn clean verify` ha finalizado con `BUILD SUCCESS`.
+Hemos utilizado IA como apoyo para generar las clases, los tests. Mateo ha incorporado los cambios, ejecutado las pruebas y comprobado la construcción completa y los informes de cobertura.
 
-Estas pruebas no requieren servidores corporativos reales.
-
-### Cobertura con JaCoCo
-
-| Paquete | Líneas cubiertas | Cobertura de líneas | Cobertura de ramas |
-|---|---:|---:|---:|
-| Servidor: `integraciones` | 234/260 | 90 % | 90 % |
-| Cliente: `integraciones` | 329/373 | 88,2 % | 78 % |
-
-**Decisión:** utilizar la cobertura como comprobación complementaria del diseño de pruebas.
-
-**Justificación:** el porcentaje no sustituye la comprobación de las clases de equivalencia, los valores límite, las combinaciones pairwise y los resultados esperados.
-
-### Rama y trazabilidad
-
-El desarrollo se realiza en `feature/cdu22-integraciones`, al tratarse de una funcionalidad nueva.
-
-Los cambios posteriores sobre código ya integrado se realizarán siguiendo el procedimiento de correcciones del proyecto y se registrarán en este documento.
-
-La revisión, los checks y la integración se acreditarán mediante el historial de la PR. La versión de los módulos y la release se recogerán conforme al orden de integración acordado por el equipo.
-
-### Uso de IA y comprobación realizada
-
-Hemos utilizado IA para generar una propuesta de las clases y los test.
-
-Mateo ha incorporado el código al proyecto, ejecutado las pruebas de servidor y cliente y comprobado la construcción completa mediante `mvn clean verify`. También ha consultado los informes JaCoCo para confirmar las cifras de cobertura.
-
-La revisión independiente del código y del alcance de RF20 queda pendiente de la PR.
+La aprobación y la integración se acreditan mediante el historial de la PR.
