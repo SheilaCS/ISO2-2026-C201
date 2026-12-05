@@ -13,16 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class IntegracionesServiceTest {
 
     /*
-     * Factores:
-     * - Sistema: SSO, HCE, ADMISION, RIS_PACS.
-     * - Esquema: HTTP, HTTPS.
-     * - Estado: activa, desactivada.
-     *
-     * Las ocho filas cubren todos los pares entre estos factores.
-     * Producto completo: 4 × 2 × 2 = 16 combinaciones.
+     * Ocho casos cubren todos los pares entre:
+     * sistema (4), esquema (2) y estado (2).
+     * Producto completo: 16 combinaciones.
      */
-    @ParameterizedTest(
-            name = "{0}, {1}, activa={2}")
+    @ParameterizedTest(name = "{0}, {1}, activa={2}")
     @CsvSource({
             "SSO,       http,  true",
             "SSO,       https, false",
@@ -39,7 +34,7 @@ class IntegracionesServiceTest {
             String esquema,
             boolean activa) {
 
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
         String url = esquema + "://localhost:18000/servicio";
 
         ConfiguracionIntegracion resultado =
@@ -61,7 +56,7 @@ class IntegracionesServiceTest {
     @ValueSource(strings = {" ", "   "})
     @DisplayName("Rechaza direcciones nulas, vacías o en blanco")
     void rechazaDireccionAusente(String url) {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         assertThrows(IllegalArgumentException.class,
                 () -> servicio.guardar(
@@ -84,7 +79,7 @@ class IntegracionesServiceTest {
     })
     @DisplayName("Rechaza direcciones fuera del contrato")
     void rechazaDireccionIncorrecta(String url) {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         assertThrows(IllegalArgumentException.class,
                 () -> servicio.guardar(
@@ -97,7 +92,7 @@ class IntegracionesServiceTest {
     @ValueSource(ints = {1, 65535})
     @DisplayName("Acepta los límites válidos del puerto")
     void aceptaLimitesDelPuerto(int puerto) {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
         String url = "http://localhost:" + puerto + "/servicio";
 
         ConfiguracionIntegracion resultado =
@@ -109,7 +104,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Rechaza un sistema nulo")
     void rechazaSistemaNulo() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         assertAll(
                 () -> assertThrows(IllegalArgumentException.class,
@@ -127,7 +122,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Elimina los espacios exteriores de la dirección")
     void normalizaDireccion() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         ConfiguracionIntegracion resultado = servicio.guardar(
                 SistemaExterno.SSO,
@@ -141,7 +136,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Un sistema sin configurar no tiene resultado")
     void consultaSistemaSinConfigurar() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         assertAll(
                 () -> assertTrue(
@@ -153,7 +148,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Guardar de nuevo sustituye la configuración del sistema")
     void sustituyeConfiguracion() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         servicio.guardar(
                 SistemaExterno.SSO, "http://localhost/anterior", false);
@@ -176,7 +171,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Una actualización incorrecta conserva la configuración previa")
     void errorNoSobrescribeConfiguracion() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         ConfiguracionIntegracion anterior = servicio.guardar(
                 SistemaExterno.HCE, "https://localhost/hce", true);
@@ -193,7 +188,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Permite activar y desactivar conservando sistema y dirección")
     void cambiaEstado() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         servicio.guardar(
                 SistemaExterno.ADMISION,
@@ -221,7 +216,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Rechaza cambiar el estado de un sistema sin configurar")
     void rechazaEstadoSinConfiguracion() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         assertThrows(IllegalStateException.class,
                 () -> servicio.cambiarEstado(
@@ -233,7 +228,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("Las configuraciones de sistemas distintos son independientes")
     void mantieneSistemasIndependientes() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         ConfiguracionIntegracion sso = servicio.guardar(
                 SistemaExterno.SSO, "https://localhost/sso", true);
@@ -262,7 +257,7 @@ class IntegracionesServiceTest {
     @Test
     @DisplayName("El listado no permite modificar el estado interno")
     void listadoEsInmutableEIndependiente() {
-        IntegracionesService servicio = new IntegracionesService();
+        IIntegracionesService servicio = new IntegracionesServiceImpl();
 
         servicio.guardar(
                 SistemaExterno.SSO, "https://localhost/sso", true);
