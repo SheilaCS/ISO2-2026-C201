@@ -175,7 +175,7 @@ public class EstadisticasHttpServer implements HttpHandler {
     }
 
     public static void main(String[] args) throws Exception {
-        HttpServer server = crearServidor(Integer.getInteger("estadisticas.puerto", 8096));
+        HttpServer server = crearServidor(Integer.getInteger("estadisticas.puerto", 8098));
         server.start();
         System.out.println("Estadísticas del médico: http://127.0.0.1:"
                 + server.getAddress().getPort() + "/estadisticas");

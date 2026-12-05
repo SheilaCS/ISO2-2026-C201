@@ -1299,9 +1299,11 @@ El periodo (`desde` y `hasta`, formato AAAA-MM-DD) es opcional e incluye los dos
 
 ### Comunicación y permisos
 
-**Decisión:** comunicar `EstadisticasHttpClient` con `EstadisticasHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8096, configurable con la propiedad `estadisticas.puerto`. La operación es `GET /estadisticas/medico[?desde=&hasta=]`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `SOLICITAR_PRUEBAS` del CDU10. Responde 400 ante fechas incorrectas o un periodo invertido, 401 ante credenciales inválidas, 403 sin el permiso, 503 si un servidor de origen no está disponible y 500 ante un error interno, sin mostrar sus detalles.
+**Decisión:** comunicar `EstadisticasHttpClient` con `EstadisticasHttpServer` mediante HTTP, en `127.0.0.1`, puerto 8098, configurable con la propiedad `estadisticas.puerto`. La operación es `GET /estadisticas/medico[?desde=&hasta=]`. El servidor autentica con HTTP Basic mediante el servicio del CDU1 y comprueba el permiso `SOLICITAR_PRUEBAS` del CDU10. Responde 400 ante fechas incorrectas o un periodo invertido, 401 ante credenciales inválidas, 403 sin el permiso, 503 si un servidor de origen no está disponible y 500 ante un error interno, sin mostrar sus detalles.
 
-**Justificación:** las estadísticas son las de las pruebas que el médico solicita, por lo que se usa el mismo permiso que el CDU2, el CDU14 y el CDU16, sin añadir uno nuevo al CDU10. No existe ningún parámetro para pedir las estadísticas de otro médico. Se usa el puerto 8096 porque del 8080 al 8095 ya están ocupados.
+**Justificación:** las estadísticas son las de las pruebas que el médico solicita, por lo que se usa el mismo permiso que el CDU2, el CDU14 y el CDU16, sin añadir uno nuevo al CDU10. No existe ningún parámetro para pedir las estadísticas de otro médico. Se usa el puerto 8098. El 8096 lo utiliza el CDU17 y el 8097 está reservado para el CDU20.
+
+Corrección del puerto (05/12): el CDU19 se integró con el puerto 8096, que ya utilizaba el CDU17, por lo que los dos servidores no podían arrancar a la vez. Se cambia al 8098 en la rama hotfix/puerto-cdu19. Solo cambia el puerto predeterminado, que sigue siendo configurable con estadisticas.puerto.
 
 ### Interfaz del cliente
 
