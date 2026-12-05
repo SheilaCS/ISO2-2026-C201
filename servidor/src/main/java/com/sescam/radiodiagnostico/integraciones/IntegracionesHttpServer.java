@@ -43,7 +43,7 @@ public final class IntegracionesHttpServer {
 
         return crearServidor(
                 puerto,
-                new IntegracionesService(),
+                new IntegracionesServiceImpl(),
                 new AutenticacionServiceImpl(),
                 roles,
                 new SeguridadServiceImpl(roles));
@@ -55,7 +55,7 @@ public final class IntegracionesHttpServer {
      */
     public static HttpServer crearServidor(
             int puerto,
-            IntegracionesService servicio,
+            IIntegracionesService servicio,
             IAutenticacionService autenticacion,
             IRolesService roles,
             ISeguridadService auditoria) throws IOException {
@@ -87,7 +87,7 @@ public final class IntegracionesHttpServer {
 
     private static void atender(
             HttpExchange peticion,
-            IntegracionesService servicio,
+            IIntegracionesService servicio,
             IAutenticacionService autenticacion,
             IRolesService roles,
             ISeguridadService auditoria) throws IOException {

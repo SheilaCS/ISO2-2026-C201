@@ -8,14 +8,12 @@ import java.util.Optional;
 /**
  * Gestión en memoria de las configuraciones del CDU22 (RF20).
  */
-public class IntegracionesService {
+public class IntegracionesServiceImpl implements IIntegracionesService {
 
     private final Map<SistemaExterno, ConfiguracionIntegracion>
             configuraciones = new EnumMap<>(SistemaExterno.class);
 
-    /**
-     * Crea o sustituye la configuración de un sistema.
-     */
+    @Override
     public synchronized ConfiguracionIntegracion guardar(
             SistemaExterno sistema,
             String url,
@@ -28,9 +26,7 @@ public class IntegracionesService {
         return configuracion;
     }
 
-    /**
-     * Consulta la configuración de un sistema.
-     */
+    @Override
     public synchronized Optional<ConfiguracionIntegracion> consultar(
             SistemaExterno sistema) {
 
@@ -38,16 +34,12 @@ public class IntegracionesService {
         return Optional.ofNullable(configuraciones.get(sistema));
     }
 
-    /**
-     * Devuelve las configuraciones en el orden de SistemaExterno.
-     */
+    @Override
     public synchronized List<ConfiguracionIntegracion> listar() {
         return List.copyOf(configuraciones.values());
     }
 
-    /**
-     * Activa o desactiva una configuración existente.
-     */
+    @Override
     public synchronized ConfiguracionIntegracion cambiarEstado(
             SistemaExterno sistema,
             boolean activa) {

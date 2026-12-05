@@ -35,13 +35,13 @@ class IntegracionesHttpServerTest {
     private HttpClient cliente;
     private String base;
 
-    private IntegracionesService servicio;
+    private IIntegracionesService servicio;
     private IRolesService roles;
     private SeguridadServiceImpl auditoria;
 
     @BeforeEach
     void preparar() throws Exception {
-        servicio = new IntegracionesService();
+        servicio = new IntegracionesServiceImpl();
         roles = new RolesServiceImpl(new RepositorioRolesEnMemoria());
         auditoria = new SeguridadServiceImpl(roles);
 
@@ -217,7 +217,6 @@ class IntegracionesHttpServerTest {
             String ruta,
             int esperado) throws Exception {
 
-        // "/" representa aquí la ruta base exacta.
         String sufijo = ruta.equals("/") ? "" : ruta;
 
         var respuesta = enviar(
@@ -393,7 +392,9 @@ class IntegracionesHttpServerTest {
     }
 
     private static String formulario(
-            String sistema, String url, boolean activa) {
+            String sistema,
+            String url,
+            boolean activa) {
 
         return "sistema=" + sistema
                 + "&url=" + URLEncoder.encode(
