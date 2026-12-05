@@ -22,7 +22,7 @@ Se han llevado a cabo dos commits con la colaboración de Copilot en la rama fea
 
 **Decisión:** utilizar un servicio de autenticación local con usuarios ficticios mientras no esté disponible la integración con el SSO corporativo.
 
-**Justificación:** desarrollar y verificar el inicio de sesión sin depender de un sistema externo. La integración real se abordará en RF20.
+**Justificación:** desarrollar y verificar el inicio de sesión sin depender de un sistema externo. La integración real corresponde a RF20.
 
 Se utilizan cuatro roles predefinidos: `PACIENTE`, `MEDICO`, `ADMINISTRATIVO` y `ADMINISTRADOR`. La gestión configurable de roles y permisos corresponde a RF18.
 
@@ -32,9 +32,9 @@ Se utilizan cuatro roles predefinidos: `PACIENTE`, `MEDICO`, `ADMINISTRATIVO` y 
 
 El servidor ofrece `IAutenticacionService`, implementada por `AutenticacionServiceImpl`. La pantalla depende de `ServicioAutenticacion` y utiliza el adaptador `ServicioAutenticacionServidor`.
 
-**Justificación:** separar la presentación de la autenticación y permitir probar el adaptador mediante un servidor falso.
+**Justificación:** separar la presentación de la autenticación y permitir probar el adaptador mediante una implementación falsa del servicio.
 
-En esta versión, la comunicación consiste en llamadas Java locales dentro del mismo proceso. La conexión HTTP definida en la arquitectura del proyecto queda pendiente de adaptación para CU01.
+En esta versión, la comunicación consiste en llamadas Java locales dentro del mismo proceso. La conexión HTTP definida en la arquitectura del proyecto queda pendiente de adaptación para CDU1.
 
 ### Respuesta de autenticación
 
@@ -49,7 +49,9 @@ El adaptador transforma la respuesta en `SesionUsuario`, o devuelve `null` cuand
 
 **Decisión:** comprobar los campos vacíos en el cliente y validar las credenciales en el servidor.
 
-Las credenciales incorrectas se tratan como un resultado de rechazo. Los bloques `finally` limpian los arrays de contraseña utilizados; el cliente también vacía el campo de contraseña.
+La pantalla elimina los espacios alrededor del usuario antes de enviarlo al servicio. El servidor comprueba la coincidencia exacta del usuario y la contraseña, distinguiendo mayúsculas y minúsculas.
+
+Las credenciales incorrectas se tratan como un resultado de rechazo. El cliente limpia el array utilizado y vacía el campo de contraseña. El servidor limpia su array de contraseña esperado, sin modificar el recibido.
 
 **Justificación:** mostrar respuestas controladas y reducir el tiempo durante el que se conservan las contraseñas utilizadas en memoria.
 
@@ -57,46 +59,94 @@ Las credenciales incorrectas se tratan como un resultado de rechazo. Los bloques
 
 **Decisión:** mantener las pruebas en `src/test/java` de cada módulo, en el mismo paquete que la clase probada.
 
-Tras la revisión de los tests se utilizan:
+Se utilizan:
 
 - `@DisplayName` en español.
 - Estructura preparar, ejecutar y comprobar.
 - `assertAll` para comprobaciones relacionadas.
 - Casos representativos del comportamiento, evitando pruebas independientes de getters y setters triviales.
-- Casos diseñados con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 1", apartado "Pruebas".
+- Clases de equivalencia y conjetura de errores para seleccionar los datos.
+- Una tabla de combinaciones válidas y casos no válidos con correspondencia a los métodos de prueba.
+
+La tabla de casos está en la wiki, página «Iteración 1», apartado «Pruebas».
+
+Las contraseñas `dem` y `demo1` comprueban alteraciones de la contraseña fija `demo`. No representan límites de una política de longitud mínima o máxima.
 
 ### Eliminación del simulador del cliente
 
 **Decisión implementada en la PR #37:** eliminar `ServicioAutenticacionSimulado` y `ServicioAutenticacionSimuladoTest`, porque la pantalla ya utiliza `ServicioAutenticacionServidor`.
 
-Se conserva `AutenticacionServiceImpl`, que sigue proporcionando la autenticación de demostración del servidor.
+Se conserva `AutenticacionServiceImpl`, que proporciona la autenticación de demostración del servidor.
 
-**Resultado:** quedan 18 pruebas: 14 del servicio del servidor y 4 del adaptador del cliente. La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas.
+**Resultado de ese cambio:** 18 pruebas, correspondientes a 14 del servicio del servidor y 4 del adaptador del cliente. La ejecución documentada de `mvn clean verify` termina sin fallos, errores ni pruebas omitidas.
 
 ### Pruebas de la pantalla de inicio de sesión
 
-**Decisión implementada en la PR #50:** añadir `LoginGUITest` para probar la pantalla con un servicio de autenticación falso, sin depender del servidor.
+**Decisión implementada en la PR #50:** añadir `LoginGUITest` para probar la pantalla con un servicio de autenticación falso.
 
 Las pruebas comprueban el acceso correcto, la clave incorrecta, los campos vacíos sin llamar al servicio, los espacios alrededor del usuario, el vaciado del campo de contraseña, el título de la ventana y el método `main`.
 
-**Resultado:** `LoginGUI` pasa del 0 % al 100 % de cobertura. El CU01 queda con 26 pruebas: 14 del servicio del servidor, 4 del adaptador y 8 de la pantalla.
+**Resultado de ese cambio:** la cobertura documentada de `LoginGUI` pasa del 0 % al 100 %. El CDU1 queda entonces con 26 pruebas: 14 del servicio del servidor, 4 del adaptador y 8 de la pantalla.
+
+### Ampliación de las pruebas con pairwise
+
+**Decisión:** añadir `AutenticacionServiceImplPairwiseTest` para relacionar explícitamente las combinaciones válidas de la tabla de pruebas con sus ejecuciones.
+
+Se consideran dos factores: usuario y contraseña. Combinamos los cuatro usuarios válidos con la única contraseña válida del servicio de demostración:
+
+| Usuario | Contraseña | Rol esperado |
+|---|---|---|
+| `paciente.demo` | `demo` | `PACIENTE` |
+| `medico.demo` | `demo` | `MEDICO` |
+| `administrativo.demo` | `demo` | `ADMINISTRATIVO` |
+| `admin.demo` | `demo` | `ADMINISTRADOR` |
+
+Al haber dos factores, cubrir todos los pares de los valores válidos seleccionados equivale al producto completo: 4 × 1 = 4 combinaciones. No se reduce el número de casos.
+
+Las combinaciones se ejecutan mediante `@ParameterizedTest` y `@CsvSource`. Cada ejecución comprueba la presencia de la sesión, el identificador, el rol y que el array de contraseña recibido no se modifica.
+
+Las entradas no válidas se mantienen en `AutenticacionServiceImplTest`. Cada una se prueba con la otra entrada válida para evitar que un error oculte otro.
+
+**Justificación:** dejar explícita la relación entre las clases de equivalencia, las combinaciones seleccionadas y los tests. Las combinaciones válidas ya estaban comprobadas en las pruebas anteriores; la ampliación las organiza en una prueba parametrizada.
+
+**Rama:** `hotfix/tests-pairwise-cdu01`.
+
+**Alcance:** no se modifica el código de producción.
+
+**Validación realizada:**
+
+`mvn -pl servidor "-Dtest=AutenticacionServiceImplTest,AutenticacionServiceImplPairwiseTest" test`
+
+**Resultado:** 18 pruebas del servidor superadas, sin fallos, errores ni omisiones: 14 de la clase original y 4 ejecuciones parametrizadas.
+
+El conjunto del CDU1 contiene 30 ejecuciones de prueba: 18 del servidor y 12 del cliente. Las pruebas del cliente no se han modificado en esta ampliación y conservan su ejecución documentada anterior.
+
+La ampliación está integrada en `develop` mediante la [PR #107](https://github.com/SheilaCS/ISO2-2026-C201/pull/107).
 
 ### Pruebas de acceso no autorizado
 
-**Decisión:** en el CDU1, las pruebas de acceso no autorizado comprueban que nadie obtiene una sesión ni un rol que no le corresponde, ya que este caso de uso asigna los roles y no tiene acciones reservadas a un rol concreto.
+**Decisión:** comprobar que las credenciales incorrectas no generan una sesión y que cada usuario válido obtiene su propio rol.
 
-Se utilizan las pruebas existentes de `AutenticacionServiceImplTest` (clave incorrecta, usuario desconocido, variantes, valores vacíos y nulos, y rol propio de cada usuario) y una comprobación manual en la pantalla de inicio de sesión. El control de las acciones reservadas a cada rol se prueba en los casos de uso que las implementan, como el CDU4.
+Se utilizan las pruebas de `AutenticacionServiceImplTest`, las combinaciones válidas parametrizadas y una comprobación de rechazo en la pantalla de inicio de sesión.
 
-**Justificación:** cumplir la actividad de pruebas de acceso no autorizado (RNF-SEG-02 y RNF-SEG-04) sin duplicar pruebas. El resultado y las capturas están en la wiki, página "Iteración 1", apartado "Pruebas de acceso no autorizado".
+El control de las acciones reservadas a cada rol se prueba en los casos de uso que las implementan, como el CDU4.
+
+**Justificación:** evaluar la autenticación y la asignación de roles como parte de RNF-SEG-02 y RNF-SEG-04. Los resultados y las capturas están en la wiki, apartado «Pruebas de acceso no autorizado».
+
+### Uso de IA en la ampliación
+
+Hemos utilizado IA como apoyo para preparar la prueba parametrizada. Mateo ha incorporado la clase y ejecutado las pruebas del servidor para comprobar el resultado.
 
 ### Trazabilidad
 
 - [Issue #9 — Entregar Iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/issues/9).
-- [PR #35 — Integración de CU01](https://github.com/SheilaCS/ISO2-2026-C201/pull/35).
+- [PR #35 — Integración de CDU1](https://github.com/SheilaCS/ISO2-2026-C201/pull/35).
 - [PR #37 — Revisión de tests y eliminación del simulador](https://github.com/SheilaCS/ISO2-2026-C201/pull/37).
-- [Documentación de la iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-01).
-- [PR #40 — Ampliación de pruebas con clases de equivalencia y valores límite](https://github.com/SheilaCS/ISO2-2026-C201/pull/40).
+- [PR #40 — Ampliación de casos de prueba](https://github.com/SheilaCS/ISO2-2026-C201/pull/40).
 - [PR #50 — Pruebas de la pantalla de inicio de sesión](https://github.com/SheilaCS/ISO2-2026-C201/pull/50).
+- [PR #107 — Ampliación de las pruebas pairwise del CDU1](https://github.com/SheilaCS/ISO2-2026-C201/pull/107).
+- [Documentación de la iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-01).
+
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
 
