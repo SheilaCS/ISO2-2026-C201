@@ -914,7 +914,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 ### Trazabilidad
 - [Issue #22 — Entregar Iteración 13](https://github.com/SheilaCS/ISO2-2026-C201/issues/22)
 - [PR #89](https://github.com/SheilaCS/ISO2-2026-C201/pull/89): implementación, revisada y aprobada por Sheila el 30/11.
-- PR de la corrección de la interfaz (pon aquí el número cuando la crees).
+- [PR #118](https://github.com/SheilaCS/ISO2-2026-C201/pull/118): corrección de la interfaz del servicio.
 - [Wiki: Iteración 13](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-13)
 
 
