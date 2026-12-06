@@ -10,10 +10,12 @@ class ProveedorEncuestasHttpTest {
     private ProveedorEncuestasHttp proveedor;
     private int codigo;
     private String cuerpo;
+    private String autorizacionRecibida;
     @BeforeEach void setUp() throws Exception {
         codigo = 200; cuerpo = "Cita 12 | Fecha: hoy";
         servidor = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         servidor.createContext("/", e -> {
+            autorizacionRecibida = e.getRequestHeaders().getFirst("Authorization");
             byte[] bytes = cuerpo.getBytes(StandardCharsets.UTF_8);
             e.sendResponseHeaders(codigo, bytes.length);
             try (var out = e.getResponseBody()) { out.write(bytes); }
@@ -32,6 +34,18 @@ class ProveedorEncuestasHttpTest {
         boolean resultado = proveedor.citaPertenecePaciente(id, 1);
         // Comprobar
         assertTrue(resultado);
+    }
+
+    @Test
+    @DisplayName("La consulta a Mis citas lleva las credenciales de servicio")
+    void consultaMisCitasConCredenciales() throws Exception {
+        // Preparar
+        String esperada = "Basic " + java.util.Base64.getEncoder()
+                .encodeToString("u:p".getBytes(StandardCharsets.UTF_8));
+        // Ejecutar
+        proveedor.citaPertenecePaciente(12, 1);
+        // Comprobar
+        assertEquals(esperada, autorizacionRecibida);
     }
 
     @Test

@@ -200,6 +200,7 @@ public class ProveedorHistorialRealizacion
         HttpResponse<String> respuesta = enviar(
                 HttpRequest.newBuilder()
                         .uri(URI.create(urlCitas + "?id=" + idCita))
+                        .header("Authorization", autorizacion)
                         .GET(),
                 ERROR_CITAS);
 

@@ -30,7 +30,8 @@ public class ProveedorEncuestasHttp implements IEncuestasProveedor {
     @Override
     public boolean citaPertenecePaciente(int idCita, int idPaciente) {
         var respuesta = enviar(HttpRequest.newBuilder(URI.create(urlCitas
-                + "/consultar?idPaciente=" + idPaciente)).GET());
+                + "/consultar?idPaciente=" + idPaciente))
+                .header("Authorization", autorizacion).GET());
         if (respuesta.statusCode() != 200) {
             throw new IllegalStateException("Mis citas no disponible");
         }

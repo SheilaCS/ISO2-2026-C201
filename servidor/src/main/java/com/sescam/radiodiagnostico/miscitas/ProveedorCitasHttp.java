@@ -1,5 +1,6 @@
 package com.sescam.radiodiagnostico.miscitas;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import com.sescam.radiodiagnostico.citas.ResultadoOperacion;
 
 import java.io.IOException;
@@ -45,6 +46,8 @@ public class ProveedorCitasHttp implements ICitasPacienteProveedor {
                 HttpRequest.newBuilder()
                         .uri(URI.create(urlBase
                                 + "/paciente?paciente=" + idPaciente))
+                        .header("Authorization",
+                                CredencialesServicio.cabecera())
                         .GET()
                         .build());
 
@@ -93,6 +96,8 @@ public class ProveedorCitasHttp implements ICitasPacienteProveedor {
         HttpResponse<String> respuesta = enviar(
                 HttpRequest.newBuilder()
                         .uri(URI.create(urlBase + ruta))
+                        .header("Authorization",
+                                CredencialesServicio.cabecera())
                         .header("Content-Type",
                                 "application/x-www-form-urlencoded")
                         .POST(HttpRequest.BodyPublishers.ofString(
