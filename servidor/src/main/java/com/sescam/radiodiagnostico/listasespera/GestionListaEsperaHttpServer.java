@@ -41,6 +41,9 @@ import java.util.StringJoiner;
  * POST /listaespera/retirar    cuerpo solicitud=ID
  * POST /listaespera/asignar    cuerpo solicitud=ID&medico=ID&fecha=F&hora=HH:MM
  *
+ * Mientras no haya un origen real de solicitudes y huecos, se pueden
+ * cargar datos de demostracion arrancando con -Dlistaespera.demo=true.
+ *
  * Las operaciones POST responden 200 con "mensaje=texto" o 409 con
  * "error=texto" si la operacion se rechaza. Otros rechazos: 400 datos
  * incorrectos, 404 ruta, 405 metodo, 500 error interno. Todos los
@@ -53,6 +56,9 @@ public class GestionListaEsperaHttpServer {
     public static HttpServer crearServidor(int puerto) throws IOException {
         ProveedorListaEsperaEnMemoria proveedor =
                 new ProveedorListaEsperaEnMemoria();
+        if (Boolean.getBoolean("listaespera.demo")) {
+            proveedor.cargarDatosDemo();
+        }
         return crearServidor(
                 puerto,
                 new ListaEsperaServiceImpl(proveedor, proveedor,
