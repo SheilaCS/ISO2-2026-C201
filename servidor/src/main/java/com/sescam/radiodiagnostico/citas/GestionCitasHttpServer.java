@@ -1,6 +1,9 @@
 
 package com.sescam.radiodiagnostico.citas;
 
+import com.sescam.radiodiagnostico.autenticacion.AutenticacionBasic;
+import com.sescam.radiodiagnostico.autenticacion.AutenticacionServiceImpl;
+import com.sescam.radiodiagnostico.autenticacion.IAutenticacionService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -17,6 +20,11 @@ import java.util.Map;
  * Gestion de citas medicas.
  *
  * Version de desarrollo: almacena citas en memoria.
+ *
+ * Todas las operaciones exigen credenciales Basic: 401 sin credenciales
+ * validas y 403 si el rol no tiene acceso. Los administrativos pueden
+ * consultar y modificar; los medicos solo consultar (GET). Los demas
+ * servidores usan la cuenta de servicio (CredencialesServicio).
  */
 public class GestionCitasHttpServer {
 
@@ -38,14 +46,30 @@ public class GestionCitasHttpServer {
     }
 
     /**
-     * Crear un servidor con un servicio configurable.
-     *
-     * Permite utilizar un servicio simulado en las pruebas
-     * para comprobar errores internos.
+     * Crear un servidor con un servicio configurable y la
+     * autenticacion normal (usuarios de demostracion).
      */
     static HttpServer crearServidor(
             int puerto,
             IGestionCitasService servicio)
+            throws IOException {
+
+        return crearServidor(
+                puerto,
+                servicio,
+                new AutenticacionServiceImpl());
+    }
+
+    /**
+     * Crear un servidor con un servicio configurable.
+     *
+     * Permite utilizar un servicio simulado y una autenticacion
+     * distinta en las pruebas.
+     */
+    static HttpServer crearServidor(
+            int puerto,
+            IGestionCitasService servicio,
+            IAutenticacionService autenticacion)
             throws IOException {
 
         // Crear servidor HTTP local
@@ -61,6 +85,24 @@ public class GestionCitasHttpServer {
 
             String respuesta;
             int codigo = 200;
+
+            // Comprobar las credenciales antes de atender la peticion
+            AutenticacionBasic.Acceso acceso =
+                    AutenticacionBasic.comprobarPersonal(
+                            peticion, autenticacion, "citas",
+                            peticion.getRequestMethod().equals("GET"));
+
+            if (acceso == AutenticacionBasic.Acceso.NO_AUTENTICADO) {
+                enviarRespuesta(peticion, 401,
+                        "Credenciales incorrectas.");
+                return;
+            }
+
+            if (acceso == AutenticacionBasic.Acceso.PROHIBIDO) {
+                enviarRespuesta(peticion, 403,
+                        "Tu rol no puede realizar esta operacion.");
+                return;
+            }
 
             try {
 

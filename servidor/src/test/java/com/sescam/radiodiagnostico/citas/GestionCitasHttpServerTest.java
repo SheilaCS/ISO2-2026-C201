@@ -64,6 +64,7 @@ public class GestionCitasHttpServerTest {
             throws Exception {
 
         HttpRequest peticion = HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                 .uri(URI.create(urlBase + ruta))
                 .GET()
                 .build();
@@ -79,6 +80,7 @@ public class GestionCitasHttpServerTest {
             String ruta, String datos) throws Exception {
 
         HttpRequest peticion = HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                 .uri(URI.create(urlBase + ruta))
                 .header(
                         "Content-Type",
@@ -573,6 +575,7 @@ public class GestionCitasHttpServerTest {
                     servidorError.getAddress().getPort();
 
             HttpRequest peticion = HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                     .uri(URI.create(
                             "http://127.0.0.1:"
                             + puerto

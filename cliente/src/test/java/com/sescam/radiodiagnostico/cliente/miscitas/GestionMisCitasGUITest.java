@@ -40,6 +40,15 @@ public class GestionMisCitasGUITest {
         int idCitaRecibido = -1;
         int idPacienteRecibido = -1;
         boolean errorConexion = false;
+        String usuarioRecibido;
+        String claveRecibida;
+
+        @Override
+        public void setCredenciales(String usuario, String clave) {
+
+            usuarioRecibido = usuario;
+            claveRecibida = clave;
+        }
 
         private String responder(String nombre) throws IOException {
 
@@ -312,6 +321,45 @@ public class GestionMisCitasGUITest {
 
         assertEquals("cancelar", cliente.operacion);
         assertEquals("Operacion correcta", obtenerResultado());
+    }
+
+    // ------------------------------------
+    // PRUEBAS DE CREDENCIALES
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Enviar al cliente el usuario y la contrasena escritos")
+    public void testEnviarCredenciales() throws Exception {
+
+        cambiarCampo("txtUsuario", "paciente.demo");
+        cambiarCampo("txtClave", "demo");
+
+        pulsar("Consultar mis citas");
+
+        assertEquals("paciente.demo", cliente.usuarioRecibido);
+        assertEquals("demo", cliente.claveRecibida);
+        assertEquals("consultar", cliente.operacion);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en todas las operaciones")
+    public void testCredencialesEnTodasLasOperaciones()
+            throws Exception {
+
+        cambiarCampo("txtUsuario", "paciente.demo");
+        cambiarCampo("txtClave", "demo");
+
+        for (String boton : new String[] {"Confirmar cita",
+                "Solicitar cambio", "Cancelar cita"}) {
+
+            cliente.usuarioRecibido = null;
+            cliente.claveRecibida = null;
+
+            pulsar(boton);
+
+            assertEquals("paciente.demo", cliente.usuarioRecibido);
+            assertEquals("demo", cliente.claveRecibida);
+        }
     }
 
     // ------------------------------------

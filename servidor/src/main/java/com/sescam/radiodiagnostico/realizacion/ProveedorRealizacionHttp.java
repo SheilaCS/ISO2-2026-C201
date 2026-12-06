@@ -1,5 +1,6 @@
 package com.sescam.radiodiagnostico.realizacion;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -57,6 +58,8 @@ public class ProveedorRealizacionHttp implements IRealizacionProveedor {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(urlBaseCitas + "?id=" + idCita))
                     .timeout(Duration.ofSeconds(3))
+                    .header("Authorization",
+                            CredencialesServicio.cabecera())
                     .GET()
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

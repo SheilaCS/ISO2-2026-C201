@@ -1,5 +1,6 @@
 package com.sescam.radiodiagnostico.listasespera;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -75,6 +76,8 @@ public class AsignadorCitasHttp implements IAsignadorCitas {
             HttpRequest peticion = HttpRequest.newBuilder()
                     .uri(URI.create(urlAsignar))
                     .timeout(Duration.ofSeconds(3))
+                    .header("Authorization",
+                            CredencialesServicio.cabecera())
                     .header("Content-Type",
                             "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString(
