@@ -101,7 +101,7 @@ public class EstadisticasGUI extends JFrame {
                 mostrarError("Error " + respuesta.codigo() + ": " + respuesta.texto());
             }
         } catch (IOException ex) {
-            mostrarError("No se puede conectar con el servidor de estadísticas (puerto 8096).");
+            mostrarError("No se puede conectar con el servidor de estadísticas (puerto 8098).");
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             mostrarError("La consulta se ha interrumpido.");

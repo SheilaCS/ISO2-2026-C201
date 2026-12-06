@@ -29,7 +29,7 @@ public class EstadisticasHttpClient {
     private String clave = "";
 
     public EstadisticasHttpClient() {
-        this("http://localhost:" + Integer.getInteger("estadisticas.puerto", 8096)
+        this("http://localhost:" + Integer.getInteger("estadisticas.puerto", 8098)
                 + "/estadisticas");
     }
 
