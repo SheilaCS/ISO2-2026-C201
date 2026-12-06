@@ -1,17 +1,30 @@
 package com.sescam.radiodiagnostico.notificaciones;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import com.sescam.radiodiagnostico.autenticacion.*;
-import com.sun.net.httpserver.HttpServer;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.time.*;
-import java.util.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.sescam.radiodiagnostico.autenticacion.Rol;
+import com.sescam.radiodiagnostico.autenticacion.Sesion;
+import com.sun.net.httpserver.HttpServer;
 
 @DisplayName("CDU13 · Integración HTTP de notificaciones")
 class IntegracionNotificacionesTest {
@@ -190,7 +203,7 @@ class IntegracionNotificacionesTest {
                                 auth -> auth.equals(
                                         "Basic bWVkaWNvLmRlbW86ZGVtbw=="))));
 
-        var servicio = new NotificacionesService(RELOJ);
+        var servicio = new NotificacionesServiceImpl(RELOJ);
 
         servicio.sincronizar(PACIENTE.identificador(), avisos);
 
@@ -215,7 +228,7 @@ class IntegracionNotificacionesTest {
     @Test
     @DisplayName("Reprogramar o cancelar retira los recordatorios de la fecha anterior")
     void cambiosYCancelaciones() throws Exception {
-        var servicio = new NotificacionesService(RELOJ);
+        var servicio = new NotificacionesServiceImpl(RELOJ);
 
         servicio.sincronizar(
                 "paciente.demo", integracion.consultar(PACIENTE));

@@ -1,34 +1,45 @@
 package com.sescam.radiodiagnostico.notificaciones;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import com.sescam.radiodiagnostico.autenticacion.*;
-import com.sun.net.httpserver.HttpServer;
-
 import java.io.IOException;
-import java.net.*;
-import java.net.http.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.*;
-import java.util.*;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import com.sescam.radiodiagnostico.autenticacion.AutenticacionServiceImpl;
+import com.sescam.radiodiagnostico.autenticacion.Sesion;
+import com.sun.net.httpserver.HttpServer;
 
 @DisplayName("CDU13 · Servidor HTTP de notificaciones")
 class NotificacionesHttpServerTest {
 
     private HttpServer servidor;
     private String base;
-    private NotificacionesService servicio;
+    private INotificacionesService servicio;
     private UUID id;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
     @BeforeEach
     void preparar() throws Exception {
-        servicio = new NotificacionesService();
+        servicio = new NotificacionesServiceImpl();
 
         id = servicio.publicar(
                 "evento",
