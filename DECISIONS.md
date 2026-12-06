@@ -1761,6 +1761,6 @@ Responde a dos observaciones de la revisión de la v1.0.0:
 
 ### Trazabilidad y uso de IA
 
-- Rama: `hotfix/autenticacion-servidores`.
-- La pull request se enlazará aquí al abrirla.
+- Autenticación de citas, agendas y Mis citas: rama `hotfix/autenticacion-servidores`, pull request #120 (hallazgos H-01 y H-02).
+- Datos de demostración de la lista de espera: rama `hotfix/lista-espera-demo`, pull request #119.
 - Hemos utilizado IA como apoyo para escribir el código y las pruebas. La ejecución de `mvn clean verify`, la revisión y la integración las hace el equipo.
