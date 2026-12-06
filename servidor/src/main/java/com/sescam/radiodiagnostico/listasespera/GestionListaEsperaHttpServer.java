@@ -91,61 +91,90 @@ public class GestionListaEsperaHttpServer {
     }
 
     private static void atender(
-            HttpExchange peticion,
-            IListaEsperaService servicio,
-            IAutenticacionService autenticacion) throws IOException {
+        HttpExchange peticion,
+        IListaEsperaService servicio,
+        IAutenticacionService autenticacion) throws IOException {
 
         Sesion sesion = autenticar(peticion, autenticacion).orElse(null);
 
         if (sesion == null) {
-            peticion.getResponseHeaders().set("WWW-Authenticate",
+
+            peticion.getResponseHeaders().set(
+                    "WWW-Authenticate",
                     "Basic realm=\"listaespera\", charset=\"UTF-8\"");
-            responderError(peticion, 401, "Credenciales incorrectas.");
+
+            responderError(peticion, 401,
+                    "Credenciales incorrectas.");
+
             return;
         }
 
-        if (sesion.rol() != Rol.ADMINISTRATIVO) {
+        // IT21: permitir al administrador consultar
+        // la lista de espera, pero no modificarla.
+        boolean consultaAdministrador =
+                sesion.rol() == Rol.ADMINISTRADOR
+                && peticion.getRequestMethod().equals("GET")
+                && peticion.getRequestURI().getPath()
+                        .equals("/listaespera");
+
+        if (sesion.rol() != Rol.ADMINISTRATIVO
+                && !consultaAdministrador) {
+
             responderError(peticion, 403,
                     "Solo el personal administrativo puede gestionar "
                     + "la lista de espera.");
+
             return;
         }
 
         switch (peticion.getRequestURI().getPath()) {
+
             case "/listaespera" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     listaEspera(peticion, servicio);
                 }
             }
+
             case "/listaespera/huecos" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     huecos(peticion, servicio);
                 }
             }
+
             case "/listaespera/propuesta" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     propuesta(peticion, servicio);
                 }
             }
+
             case "/listaespera/prioridad" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     cambiarPrioridad(peticion, servicio);
                 }
             }
+
             case "/listaespera/retirar" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     retirar(peticion, servicio);
                 }
             }
+
             case "/listaespera/asignar" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     asignar(peticion, servicio);
                 }
             }
-            default -> responderError(peticion, 404, "Ruta no encontrada.");
+
+            default -> responderError(
+                    peticion, 404, "Ruta no encontrada.");
         }
     }
-
     // ------------------------------------
     // OPERACIONES
     // ------------------------------------

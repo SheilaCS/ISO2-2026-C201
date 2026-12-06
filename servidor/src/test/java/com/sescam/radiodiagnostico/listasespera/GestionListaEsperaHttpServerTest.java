@@ -259,35 +259,52 @@ class GestionListaEsperaHttpServerTest {
     // CONTROL DE ACCESO
     // ------------------------------------
 
-    @ParameterizedTest
-    @CsvSource({
-            "paciente.demo:demo",
-            "medico.demo:demo",
-            "admin.demo:demo"
-    })
-    @DisplayName("Los usuarios que no son administrativos reciben 403 en todas las rutas")
-    void rolSinPermiso(String credenciales) throws Exception {
+        @ParameterizedTest
+        @CsvSource({
+                "paciente.demo:demo",
+                "medico.demo:demo",
+                "admin.demo:demo"
+        })
+        @DisplayName("Comprobar los permisos de acceso a la lista de espera")
+        void rolSinPermiso(String credenciales) throws Exception {
+
+        int codigoConsulta = 403;
+
+        // IT21: el administrador puede consultar la lista.
+        if (credenciales.equals("admin.demo:demo")) {
+                codigoConsulta = 200;
+        }
+
+        assertEquals(codigoConsulta,
+                enviar("GET", "/listaespera",
+                        basic(credenciales), null).statusCode());
+
         assertAll(
-                () -> assertEquals(403, enviar("GET", "/listaespera",
+                () -> assertEquals(403, enviar("GET",
+                        "/listaespera/huecos",
                         basic(credenciales), null).statusCode()),
+
                 () -> assertEquals(403, enviar("GET",
-                        "/listaespera/huecos", basic(credenciales), null)
-                        .statusCode()),
-                () -> assertEquals(403, enviar("GET",
-                        "/listaespera/propuesta", basic(credenciales), null)
-                        .statusCode()),
+                        "/listaespera/propuesta",
+                        basic(credenciales), null).statusCode()),
+
                 () -> assertEquals(403, enviar("POST",
-                        "/listaespera/prioridad", basic(credenciales),
+                        "/listaespera/prioridad",
+                        basic(credenciales),
                         "solicitud=1&prioridad=URGENTE").statusCode()),
+
                 () -> assertEquals(403, enviar("POST",
-                        "/listaespera/retirar", basic(credenciales),
+                        "/listaespera/retirar",
+                        basic(credenciales),
                         "solicitud=1").statusCode()),
+
                 () -> assertEquals(403, enviar("POST",
-                        "/listaespera/asignar", basic(credenciales),
-                        "solicitud=1&medico=5&fecha=" + DIA + "&hora=09:00")
-                        .statusCode())
+                        "/listaespera/asignar",
+                        basic(credenciales),
+                        "solicitud=1&medico=5&fecha=" + DIA
+                        + "&hora=09:00").statusCode())
         );
-    }
+        }
 
     @Test
     @DisplayName("Un rechazo por rol no cambia los datos")

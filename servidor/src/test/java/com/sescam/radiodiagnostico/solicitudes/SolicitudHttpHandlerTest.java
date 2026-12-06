@@ -62,6 +62,10 @@ public class SolicitudHttpHandlerTest {
 
             return solicitud;
         }
+        @Override
+        public List<Solicitud> listarTodas() {
+        return solicitud == null ? List.of() : List.of(solicitud);
+        }
 
         @Override
         public Optional<Solicitud> consultarSolicitud(int id) {
