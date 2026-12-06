@@ -1702,3 +1702,65 @@ La cobertura se documentará con las cifras del informe JaCoCo generado en esta 
 Hemos utilizado IA como apoyo para generar las clases, los tests. Mateo ha incorporado los cambios, ejecutado las pruebas y comprobado la construcción completa y los informes de cobertura.
 
 La aprobación y la integración se acreditan mediante el historial de la PR.
+
+## Corrección de la revisión — Autenticación de citas, agendas y Mis citas, y datos de demostración de la lista de espera
+
+### Alcance
+
+Responde a dos observaciones de la revisión de la v1.0.0:
+
+- **Los servidores de citas (CDU3), agendas (CDU6) y Mis citas (CDU9) no pedían credenciales.** Cualquiera que conociera la URL podía consultar o modificar citas y horarios. En Mis citas el servidor se fiaba del `idPaciente` de la petición, de modo que un paciente podía ver o cancelar las citas de otro.
+- **La lista de espera (CDU15) arrancaba siempre vacía**, por lo que no se podía probar la asignación de citas sin crear antes los datos a mano.
+
+### Autenticación de los servidores
+
+**Decisión:** los tres servidores exigen credenciales Basic con el mismo mecanismo que ya usan solicitudes, lista de espera e historial (`IAutenticacionService`). Responden 401 si faltan o son incorrectas y 403 si el rol no tiene acceso. Se añade `AutenticacionBasic`, una utilidad común que lee la cabecera `Authorization` y comprueba el acceso, para no repetir el código en cada servidor.
+
+| Servidor | Rol | Acceso |
+|---|---|---|
+| Citas y agendas | ADMINISTRATIVO | consultar y modificar |
+| Citas y agendas | MEDICO | solo consultar (peticiones GET) |
+| Citas y agendas | resto de roles | 403 |
+| Mis citas | PACIENTE | solo las citas del paciente asociado a su usuario |
+| Mis citas | MEDICO | solo consultar (`GET /miscitas/consultar`) |
+| Mis citas | resto de roles | 403 |
+
+**Mis citas.** El paciente asociado al usuario se obtiene de `IVinculoPaciente`, el mismo vínculo que usa el historial (CDU12). El servidor sigue recibiendo `idPaciente` en la petición, pero lo compara con el del usuario: si no coincide responde 403 («Solo puedes acceder a tus propias citas.») y si el usuario no tiene paciente asociado, también 403. Un `idPaciente` ausente o no numérico sigue devolviendo 400.
+
+**Por qué el médico puede consultar.** El médico necesita ver las citas de sus pacientes, y los servidores de notificaciones, historial y encuestas ya se conectaban con una cuenta de médico. Limitar al médico a las peticiones de lectura evita cambiar su configuración y no le permite modificar nada.
+
+### Llamadas entre servidores
+
+**Decisión:** los servidores que consultan o modifican citas y agendas por su cuenta (lista de espera al asignar, Mis citas, estadísticas, estado de solicitudes, informes operativos y realización de pruebas) envían las credenciales de una **cuenta de servicio**, definida en `CredencialesServicio`. Por defecto es el usuario administrativo de demostración; se puede cambiar con las propiedades del sistema `servicio.usuario` y `servicio.clave`. El historial y las notificaciones siguen usando su propia cuenta de médico, que basta para consultar. El servidor de encuestas envía su cuenta de servicio a Mis citas.
+
+**Limitación conocida.** Las credenciales de demostración están en el código como valor por defecto, igual que en el resto del proyecto (`medico.demo`, clave `demo`). En un sistema real irían en un almacén de secretos y no en el código; se considera fuera del alcance de esta versión.
+
+### Clientes y pantallas
+
+`MisCitasHttpClient`, `CitasHttpClient` y `AgendasHttpClient` incorporan `setCredenciales(usuario, clave)`, igual que `SolicitudHttpClient`, y envían la cabecera `Authorization` solo si hay usuario. Las pantallas de Mis citas, Citas y Agendas añaden los campos **Usuario** y **Contraseña** y se los pasan al cliente antes de cada operación. Si no se escriben, el servidor responde 401 y la pantalla muestra el mensaje.
+
+### Datos de demostración de la lista de espera
+
+**Decisión:** el servidor de la lista de espera puede arrancar con datos de ejemplo mediante la propiedad `-Dlistaespera.demo=true`: cuatro solicitudes (una ordinaria, una preferente y dos urgentes) y huecos de agenda de los médicos 1 y 2 para los tres días siguientes. Sin la propiedad el comportamiento no cambia y las pruebas automáticas siguen partiendo de una lista vacía. Los datos de ejemplo viven en el mismo almacén en memoria que los nuevos, por lo que lo que se añada después aparece junto a ellos; al reiniciar el servidor se pierde todo.
+
+### Diseño de pruebas
+
+- **Mis citas:** las pruebas existentes pasan a identificarse como el paciente cuyo `idPaciente` envían, y se añaden pruebas de acceso: sin credenciales, credenciales incorrectas o mal formadas (401), paciente que consulta, confirma, cambia o cancela citas ajenas (403), paciente sin vínculo (403), médico que consulta (200) y que modifica (403), administrativo y administrador (403) y datos incorrectos con sesión válida (400).
+- **Citas y agendas:** nuevas clases `GestionCitasHttpServerAccesoTest` y `GestionAgendasHttpServerAccesoTest` con los casos 401 (sin credenciales y credenciales incorrectas), 200 (administrativo), consulta sí y modificación no (médico) y 403 (paciente y administrador). Las pruebas existentes envían la cuenta de servicio.
+- **Cuenta de servicio:** se comprueba el valor por defecto y el cambio mediante las propiedades del sistema.
+- **Clientes y pantallas:** se comprueba que la cabecera solo se envía con credenciales, que se envía en las consultas y en las operaciones POST y que las pantallas pasan el usuario y la contraseña escritos.
+- **Servidor de encuestas:** se comprueba que su consulta a Mis citas lleva la cuenta de servicio.
+
+### Resultados y verificación
+
+`mvn clean verify` sobre la rama `hotfix/autenticacion-servidores` (6/12/2026): **BUILD SUCCESS**.
+
+- Servidor: 1315 pruebas, 0 fallos, 0 errores (1293 antes de este cambio).
+- Cliente: 907 pruebas, 0 fallos, 0 errores (889 antes de este cambio).
+- JaCoCo: `All coverage checks have been met` en servidor y cliente.
+
+### Trazabilidad y uso de IA
+
+- Rama: `hotfix/autenticacion-servidores`.
+- La pull request se enlazará aquí al abrirla.
+- Hemos utilizado IA como apoyo para escribir el código y las pruebas. La ejecución de `mvn clean verify`, la revisión y la integración las hace el equipo.

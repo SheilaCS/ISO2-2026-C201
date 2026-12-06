@@ -6,6 +6,8 @@ import java.awt.*;
 
 public class GestionAgendasGUI extends JFrame {
 
+    private JTextField txtUsuario;
+    private JPasswordField txtClave;
     private JTextField txtIdMedico;
     private JTextField txtIdHorario;
     private JTextField txtFecha;
@@ -32,14 +34,22 @@ public class GestionAgendasGUI extends JFrame {
         setLocationRelativeTo(null);
 
         // Panel principal con los campos
-        JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(7, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
+        txtUsuario = new JTextField();
+        txtClave = new JPasswordField();
         txtIdMedico = new JTextField();
         txtIdHorario = new JTextField();
         txtFecha = new JTextField();
         txtInicio = new JTextField();
         txtFin = new JTextField();
+
+        panel.add(new JLabel("Usuario:"));
+        panel.add(txtUsuario);
+
+        panel.add(new JLabel("Contraseña:"));
+        panel.add(txtClave);
 
         panel.add(new JLabel("ID medico:"));
         panel.add(txtIdMedico);
@@ -87,6 +97,13 @@ public class GestionAgendasGUI extends JFrame {
         btnEliminar.addActionListener(e -> eliminarHorario());
     }
 
+    // Enviar al servidor el usuario y la contrasena escritos (si los hay)
+    private void prepararCredenciales() {
+        clienteHttp.setCredenciales(
+                txtUsuario.getText(),
+                new String(txtClave.getPassword()));
+    }
+
     // Validar ID
     private int leerId(String texto) {
 
@@ -120,6 +137,7 @@ public class GestionAgendasGUI extends JFrame {
     // Crear horario
     private void crearHorario() {
         try {
+            prepararCredenciales();
             int idMedico = leerId(txtIdMedico.getText());
 
             validarDatosHorario();
@@ -144,6 +162,7 @@ public class GestionAgendasGUI extends JFrame {
     // Consultar agenda
     private void consultarAgenda() {
         try {
+            prepararCredenciales();
             int idMedico = leerId(txtIdMedico.getText());
 
             String respuesta = clienteHttp.consultarAgenda(idMedico);
@@ -161,6 +180,7 @@ public class GestionAgendasGUI extends JFrame {
     // Modificar horario
     private void modificarHorario() {
         try {
+            prepararCredenciales();
             int idHorario = leerId(txtIdHorario.getText());
 
             validarDatosHorario();
@@ -185,6 +205,7 @@ public class GestionAgendasGUI extends JFrame {
     // Eliminar horario
     private void eliminarHorario() {
         try {
+            prepararCredenciales();
             int idHorario = leerId(txtIdHorario.getText());
 
             String respuesta = clienteHttp.eliminarHorario(idHorario);

@@ -19,6 +19,8 @@ import java.util.concurrent.ExecutionException;
 public class GestionCitasGUI extends JFrame {
 
     // Campos del formulario
+    private JTextField txtUsuario;
+    private JPasswordField txtClave;
     private JTextField txtIdCita;
     private JTextField txtIdSolicitud;
     private JTextField txtIdPaciente;
@@ -102,7 +104,7 @@ public class GestionCitasGUI extends JFrame {
         // FORMULARIO
 
         JPanel formulario = new JPanel(
-                new GridLayout(5, 2, 10, 10));
+                new GridLayout(7, 2, 10, 10));
 
         formulario.setBackground(Color.WHITE);
 
@@ -116,11 +118,19 @@ public class GestionCitasGUI extends JFrame {
         );
 
         // Crear los campos de texto
+        txtUsuario = new JTextField();
+        txtClave = new JPasswordField();
         txtIdCita = new JTextField();
         txtIdSolicitud = new JTextField();
         txtIdPaciente = new JTextField();
         txtFecha = new JTextField();
         txtHora = new JTextField();
+
+        formulario.add(new JLabel("Usuario:"));
+        formulario.add(txtUsuario);
+
+        formulario.add(new JLabel("Contraseña:"));
+        formulario.add(txtClave);
 
         formulario.add(new JLabel("ID de cita:"));
         formulario.add(txtIdCita);
@@ -314,6 +324,16 @@ public class GestionCitasGUI extends JFrame {
     }
 
     /**
+     * Envia al servidor el usuario y la contrasena escritos (si los hay).
+     */
+    private void prepararCredenciales() {
+
+        clienteHttp.setCredenciales(
+                txtUsuario.getText(),
+                new String(txtClave.getPassword()));
+    }
+
+    /**
      * Ejecuta una operacion HTTP sin bloquear
      * la interfaz grafica de Swing.
      */
@@ -321,6 +341,8 @@ public class GestionCitasGUI extends JFrame {
             String titulo,
             OperacionHttp operacion,
             Runnable despuesDeExito) {
+
+        prepararCredenciales();
 
         SwingWorker<String, Void> trabajador =
                 new SwingWorker<>() {
@@ -545,6 +567,8 @@ public class GestionCitasGUI extends JFrame {
      */
     private void consultarCitaPorId(
             int id, boolean mostrarMensaje) {
+
+        prepararCredenciales();
 
         SwingWorker<String, Void> trabajador =
                 new SwingWorker<>() {

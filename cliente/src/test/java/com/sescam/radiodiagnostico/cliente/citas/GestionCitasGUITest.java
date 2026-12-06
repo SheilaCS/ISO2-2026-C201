@@ -24,6 +24,7 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.JPasswordField;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -78,6 +79,9 @@ public class GestionCitasGUITest {
 
         volatile boolean provocarError;
 
+        volatile String usuarioRecibido;
+        volatile String claveRecibida;
+
         volatile String respuestaAsignar =
                 "Cita asignada correctamente";
 
@@ -97,6 +101,13 @@ public class GestionCitasGUITest {
 
         ClienteSimulado() {
             super("http://localhost:0/citas");
+        }
+
+        @Override
+        public void setCredenciales(String usuario, String clave) {
+
+            usuarioRecibido = usuario;
+            claveRecibida = clave;
         }
 
         @Override
@@ -837,6 +848,60 @@ public class GestionCitasGUITest {
         esperar(() -> mensajeMostrado("Cancelar cita"));
 
         assertEquals(0, clienteSimulado.consultas);
+    }
+
+    // -----------------------------------------
+    // CREDENCIALES
+    // -----------------------------------------
+
+    @Test
+    @DisplayName("Enviar al cliente el usuario y la contrasena al consultar")
+    public void testCredencialesAlConsultar()
+            throws Exception {
+
+        escribir("txtUsuario", "administrativo.demo");
+
+        JPasswordField clave =
+                (JPasswordField) obtenerCampo("txtClave");
+
+        SwingUtilities.invokeAndWait(() -> {
+            clave.setText("demo");
+        });
+
+        escribir("txtIdCita", "1");
+
+        pulsar("Consultar");
+
+        esperar(() -> clienteSimulado.consultas == 1);
+
+        assertEquals("administrativo.demo",
+                clienteSimulado.usuarioRecibido);
+        assertEquals("demo", clienteSimulado.claveRecibida);
+    }
+
+    @Test
+    @DisplayName("Enviar al cliente el usuario y la contrasena al asignar")
+    public void testCredencialesAlAsignar()
+            throws Exception {
+
+        prepararDatosValidos();
+
+        escribir("txtUsuario", "administrativo.demo");
+
+        JPasswordField clave =
+                (JPasswordField) obtenerCampo("txtClave");
+
+        SwingUtilities.invokeAndWait(() -> {
+            clave.setText("demo");
+        });
+
+        pulsar("Asignar cita");
+
+        esperar(() -> clienteSimulado.asignaciones == 1);
+
+        assertEquals("administrativo.demo",
+                clienteSimulado.usuarioRecibido);
+        assertEquals("demo", clienteSimulado.claveRecibida);
     }
 
     // -----------------------------------------

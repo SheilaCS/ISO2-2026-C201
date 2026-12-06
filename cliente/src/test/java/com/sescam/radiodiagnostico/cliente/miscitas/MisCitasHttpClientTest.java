@@ -24,6 +24,7 @@ public class MisCitasHttpClientTest {
     private String metodoRecibido;
     private String datosRecibidos;
     private String tipoContenido;
+    private String autorizacionRecibida;
 
     // Preparar un servidor de prueba antes de cada test
     @BeforeEach
@@ -39,6 +40,9 @@ public class MisCitasHttpClientTest {
 
             tipoContenido = exchange.getRequestHeaders()
                     .getFirst("Content-Type");
+
+            autorizacionRecibida = exchange.getRequestHeaders()
+                    .getFirst("Authorization");
 
             datosRecibidos = new String(
                     exchange.getRequestBody().readAllBytes(),
@@ -245,5 +249,62 @@ public class MisCitasHttpClientTest {
         MisCitasHttpClient otro = new MisCitasHttpClient();
 
         assertNotNull(otro);
+    }
+
+    // PRUEBAS DE CREDENCIALES
+
+    @Test
+    @DisplayName("No enviar la cabecera Authorization sin credenciales")
+    public void testSinCredenciales() throws Exception {
+
+        cliente.consultarMisCitas(5);
+
+        assertNull(autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en las consultas")
+    public void testCredencialesEnConsulta() throws Exception {
+
+        cliente.setCredenciales("paciente.demo", "demo");
+
+        cliente.consultarMisCitas(5);
+
+        assertEquals("Basic " + java.util.Base64.getEncoder()
+                .encodeToString("paciente.demo:demo".getBytes(
+                        StandardCharsets.UTF_8)),
+                autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en las operaciones POST")
+    public void testCredencialesEnOperaciones() throws Exception {
+
+        cliente.setCredenciales("  paciente.demo ", "demo");
+
+        String esperada = "Basic " + java.util.Base64.getEncoder()
+                .encodeToString("paciente.demo:demo".getBytes(
+                        StandardCharsets.UTF_8));
+
+        cliente.confirmarCita(3, 5);
+        assertEquals(esperada, autorizacionRecibida);
+
+        cliente.solicitarCambioCita(3, 5, "Motivo");
+        assertEquals(esperada, autorizacionRecibida);
+
+        cliente.cancelarCita(3, 5);
+        assertEquals(esperada, autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Dejar de enviar la cabecera si las credenciales son nulas")
+    public void testCredencialesNulas() throws Exception {
+
+        cliente.setCredenciales("paciente.demo", "demo");
+        cliente.setCredenciales(null, null);
+
+        cliente.consultarMisCitas(5);
+
+        assertNull(autorizacionRecibida);
     }
 }

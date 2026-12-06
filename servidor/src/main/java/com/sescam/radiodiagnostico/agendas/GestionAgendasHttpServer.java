@@ -1,6 +1,9 @@
 
 package com.sescam.radiodiagnostico.agendas;
 
+import com.sescam.radiodiagnostico.autenticacion.AutenticacionBasic;
+import com.sescam.radiodiagnostico.autenticacion.AutenticacionServiceImpl;
+import com.sescam.radiodiagnostico.autenticacion.IAutenticacionService;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -13,6 +16,15 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashMap;
 
+/**
+ * SERVIDOR HTTP DE AGENDAS.
+ * Iteracion 6 - RF14.
+ *
+ * Todas las operaciones exigen credenciales Basic: 401 sin credenciales
+ * validas y 403 si el rol no tiene acceso. Los administrativos pueden
+ * consultar y modificar; los medicos solo consultar (GET). Los demas
+ * servidores usan la cuenta de servicio (CredencialesServicio).
+ */
 public class GestionAgendasHttpServer {
 
     private static GestionAgendasServiceImpl servicio =
@@ -24,6 +36,13 @@ public class GestionAgendasHttpServer {
     // Crear el servidor utilizando el puerto indicado
     // El puerto 0 permite utilizar uno libre para las pruebas
     public static HttpServer crearServidor(int puerto) throws IOException {
+        return crearServidor(puerto, new AutenticacionServiceImpl());
+    }
+
+    // Crear el servidor con la autenticacion indicada (pruebas)
+    public static HttpServer crearServidor(
+            int puerto,
+            IAutenticacionService autenticacion) throws IOException {
 
         HttpServer servidor = HttpServer.create(
                 new InetSocketAddress("localhost", puerto), 0);
@@ -36,6 +55,10 @@ public class GestionAgendasHttpServer {
 
             if (!exchange.getRequestMethod().equals("POST")) {
                 responder(exchange, 405, "Metodo no permitido");
+                return;
+            }
+
+            if (!acceso(exchange, autenticacion)) {
                 return;
             }
 
@@ -70,6 +93,10 @@ public class GestionAgendasHttpServer {
                 return;
             }
 
+            if (!acceso(exchange, autenticacion)) {
+                return;
+            }
+
             try {
                 HashMap<String, String> datos = leerParametros(exchange);
 
@@ -91,6 +118,10 @@ public class GestionAgendasHttpServer {
 
             if (!exchange.getRequestMethod().equals("POST")) {
                 responder(exchange, 405, "Metodo no permitido");
+                return;
+            }
+
+            if (!acceso(exchange, autenticacion)) {
                 return;
             }
 
@@ -122,6 +153,10 @@ public class GestionAgendasHttpServer {
 
             if (!exchange.getRequestMethod().equals("POST")) {
                 responder(exchange, 405, "Metodo no permitido");
+                return;
+            }
+
+            if (!acceso(exchange, autenticacion)) {
                 return;
             }
 
@@ -162,6 +197,35 @@ public class GestionAgendasHttpServer {
         System.out.println(
                 "Servidor de agendas iniciado en http://localhost:"
                 + servidorPrincipal.getAddress().getPort());
+    }
+
+    // -----------------------------------------
+    // AUTENTICACION Y AUTORIZACION
+    // -----------------------------------------
+
+    // Comprueba las credenciales. Si no hay acceso, responde 401 o 403
+    // y devuelve false.
+    private static boolean acceso(
+            HttpExchange exchange,
+            IAutenticacionService autenticacion) throws IOException {
+
+        AutenticacionBasic.Acceso acceso =
+                AutenticacionBasic.comprobarPersonal(
+                        exchange, autenticacion, "agendas",
+                        exchange.getRequestMethod().equals("GET"));
+
+        if (acceso == AutenticacionBasic.Acceso.NO_AUTENTICADO) {
+            responder(exchange, 401, "Credenciales incorrectas.");
+            return false;
+        }
+
+        if (acceso == AutenticacionBasic.Acceso.PROHIBIDO) {
+            responder(exchange, 403,
+                    "Tu rol no puede realizar esta operacion.");
+            return false;
+        }
+
+        return true;
     }
 
     // -----------------------------------------
