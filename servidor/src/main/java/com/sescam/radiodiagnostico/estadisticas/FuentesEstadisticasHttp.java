@@ -1,5 +1,6 @@
 package com.sescam.radiodiagnostico.estadisticas;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -80,14 +81,14 @@ public class FuentesEstadisticasHttp implements IFuentesEstadisticas {
     @Override
     public List<CitaMedico> citasDePaciente(int idPaciente) {
         HttpResponse<String> lista = get(urlCitas + "/paciente?paciente=" + idPaciente,
-                null, "citas");
+                CredencialesServicio.cabecera(), "citas");
         comprobar(lista, "citas");
 
         List<CitaMedico> citas = new ArrayList<>();
         Matcher ids = ID_CITA_LISTA.matcher(lista.body());
         while (ids.find()) {
             int idCita = Integer.parseInt(ids.group(1));
-            HttpResponse<String> r = get(urlCitas + "/consultar?id=" + idCita, null, "citas");
+            HttpResponse<String> r = get(urlCitas + "/consultar?id=" + idCita, CredencialesServicio.cabecera(), "citas");
             comprobar(r, "citas");
             if (!ID_SOLICITUD_CITA.matcher(r.body()).find()) {
                 continue;

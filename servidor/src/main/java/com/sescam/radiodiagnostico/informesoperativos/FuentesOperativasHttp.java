@@ -1,5 +1,6 @@
 package com.sescam.radiodiagnostico.informesoperativos;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -59,7 +60,7 @@ public class FuentesOperativasHttp implements IFuentesOperativas {
 
     @Override
     public List<HorarioAgenda> horariosDe(int idMedico) {
-        HttpResponse<String> r = get(urlAgendas + "/consultar?idMedico=" + idMedico, null, "agendas");
+        HttpResponse<String> r = get(urlAgendas + "/consultar?idMedico=" + idMedico, CredencialesServicio.cabecera(), "agendas");
         comprobar(r, "agendas");
 
         List<HorarioAgenda> horarios = new ArrayList<>();
@@ -86,7 +87,7 @@ public class FuentesOperativasHttp implements IFuentesOperativas {
     public List<CitaOperativa> citas() {
         List<CitaOperativa> citas = new ArrayList<>();
         for (int id = 1; id <= maximoCitas; id++) {
-            HttpResponse<String> r = get(urlCitas + "/consultar?id=" + id, null, "citas");
+            HttpResponse<String> r = get(urlCitas + "/consultar?id=" + id, CredencialesServicio.cabecera(), "citas");
             comprobar(r, "citas");
             String cuerpo = r.body();
             if (cuerpo.startsWith(CITA_INEXISTENTE)) {
