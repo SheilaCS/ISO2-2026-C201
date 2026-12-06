@@ -861,6 +861,63 @@ Como el servidor de realizaciones solo admite al rol `MEDICO`, `ProveedorHistori
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
 
 
+## Iteración 13 — CDU13: Recibir notificaciones y recordatorios (RF03)
+
+### Generación de los avisos al consultar la bandeja
+**Decisión:** los avisos no los envían los otros módulos. Los genera `IntegracionNotificaciones` cada vez que el usuario consulta su bandeja, preguntando por HTTP a citas (8080), solicitudes (8083), parámetros (8084) e informes (8085). Hay cuatro tipos de aviso: `CITA`, `RECORDATORIO`, `PREPARACION` e `INFORME`. La preparación se obtiene del protocolo `preparacion.<tipo de prueba>` configurado en el CDU5.
+**Justificación:** los módulos ya integrados no publican eventos, y así no hay que modificarlos. Los avisos están siempre al día con los datos de origen.
+
+### Avisos sin duplicar y retirada de recordatorios
+**Decisión:** cada aviso tiene una clave de evento formada por la cita, su fecha y su estado (por ejemplo, `recordatorio:<id>:<fecha>:<estado>`). Una misma clave no genera dos avisos. Si la cita se reprograma o se cancela, la clave cambia y se retira el recordatorio anterior. Las citas canceladas o ya pasadas no generan recordatorio.
+**Justificación:** consultar la bandeja varias veces no debe repetir avisos, y un recordatorio de una cita que ya no es válida confundiría al paciente.
+
+### Antelación del recordatorio
+**Decisión:** el recordatorio aparece 24 horas antes de la cita. Se puede cambiar con la propiedad `notificaciones.recordatorio.horas`, entre 1 y 720 horas.
+**Justificación:** RF03 no fija la antelación. Se elige un valor habitual y se deja configurable sin tocar el código.
+
+### Servidor y comunicación
+**Decisión:** el servicio guarda las notificaciones en memoria y se expone por HTTP con `NotificacionesHttpServer` en el puerto 8094, con `GET /notificaciones` y `POST /notificaciones/{id}/leida`. Las notificaciones solo se muestran dentro de la aplicación, sin correo ni SMS.
+**Justificación:** seguir la estructura de los demás módulos. El envío por correo o SMS necesitaría sistemas externos que quedan fuera del alcance.
+
+### Control de acceso
+**Decisión:** autenticación HTTP Basic con el CDU1. Solo pueden usarlo los roles `PACIENTE` y `MEDICO`; el resto recibe `403`. El destinatario siempre es el usuario autenticado, y el servidor no admite parámetros de consulta. Si alguien intenta marcar un aviso de otro usuario, recibe `404` y el aviso no cambia. El paciente solo ve los avisos de su paciente vinculado (propiedad `historial.vinculos`, la misma del CDU12). El médico solo ve las citas de los pacientes vinculados en las que es el médico asignado.
+**Justificación:** el servidor no se fía de lo que envía el cliente (RNF-SEG-02 y RNF-SEG-04). Con `404` no se revela si existe el aviso de otro usuario, y marcar como leída no puede modificar datos ajenos (RNF-SEG-05).
+
+### Consulta a los módulos de origen
+**Decisión:** el servidor consulta los otros módulos con una cuenta de servicio configurable (`notificaciones.origen.usuario` y `notificaciones.origen.clave`). Si un módulo de origen no responde o devuelve datos de otro paciente, responde `503` y conserva los avisos anteriores. La sincronización se aplica entera o no se aplica, sin cambios parciales.
+**Justificación:** un fallo de otro módulo no debe borrar ni dejar a medias la bandeja del usuario.
+
+### Cliente
+**Decisión:** `NotificacionesHttpClient` consulta los avisos y los marca como leídos. `NotificacionesGUI` muestra las credenciales, la tabla de avisos y los botones «Actualizar» y «Marcar como leída», y hace las peticiones en segundo plano.
+**Justificación:** la pantalla no se bloquea mientras se espera a los módulos de origen.
+
+### Limitaciones conocidas
+**Decisión:** se aceptan tres limitaciones:
+- el acceso se comprueba con el rol y no con los permisos del CDU10;
+- las notificaciones se pierden al reiniciar el servidor, porque se guardan en memoria;
+- un paciente sin vínculo recibe `503` en lugar de un error propio.
+**Justificación:** son coherentes con el resto del MVP, que tampoco tiene persistencia. Se pueden corregir sin cambiar el contrato HTTP.
+
+### Versión del módulo
+**Decisión:** la PR #89 no cambió las versiones Maven. Los módulos quedaron en `1.12.0`, la versión del CDU13 en el plan de versiones, al preparar la v1.0.0.
+**Justificación:** la numeración se acordó en grupo durante la liberación.
+
+### Organización de las pruebas
+**Decisión:** mantener las pruebas en `src/test/java` de cada módulo, con clases de equivalencia, valores límite y conjetura de errores.
+**Resultado:** `mvn clean verify` termina correctamente.
+- Servidor: 29 pruebas (`NotificacionesServiceTest` 10, `NotificacionesHttpServerTest` 12 e `IntegracionNotificacionesTest` 7). Cobertura del paquete `notificaciones`: 349 de 370 líneas (94,32 %) y 89,08 % de ramas.
+- Cliente: 17 pruebas (`NotificacionesHttpClientTest` 10 y `NotificacionesGUITest` 7). Cobertura de `cliente.notificaciones`: 152 de 163 líneas (93,25 %) y 95,24 % de ramas.
+- Las pruebas de acceso no autorizado comprueban `401`, `403` para administrativo y administrador, y que el médico no ve ni marca avisos ajenos.
+
+**Corrección de la estructura (06/12/2026):** la implementación inicial no tenía interfaz y el servidor HTTP dependía de la clase concreta `NotificacionesService`. Se añade `INotificacionesService` y la clase pasa a llamarse `NotificacionesServiceImpl`. No cambia la lógica ni el resultado de las pruebas.
+
+### Trazabilidad
+- [Issue #22 — Entregar Iteración 13](https://github.com/SheilaCS/ISO2-2026-C201/issues/22)
+- [PR #89](https://github.com/SheilaCS/ISO2-2026-C201/pull/89): implementación, revisada y aprobada por Sheila el 30/11.
+- PR de la corrección de la interfaz (pon aquí el número cuando la crees).
+- [Wiki: Iteración 13](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-13)
+
+
 ## Iteración 14 — CDU14: Consultar el estado de solicitudes y agendas (RF08)
 
 ### Servicio y origen de los datos
