@@ -29,6 +29,8 @@ class EstadisticasGlobalesGUITest {
 
     private volatile String respuesta;
 
+    private Timer temporizadorDialogos;
+
     @BeforeEach
     void preparar() throws Exception {
 
@@ -57,6 +59,12 @@ class EstadisticasGlobalesGUITest {
 
             SwingUtilities.invokeAndWait(() -> {
 
+                if (temporizadorDialogos != null) {
+
+                    temporizadorDialogos.stop();
+                    temporizadorDialogos = null;
+                }
+
                 for (Window w : Window.getWindows()) {
 
                     if (w.getOwner() == ventana) {
@@ -69,7 +77,6 @@ class EstadisticasGlobalesGUITest {
             });
         }
     }
-
     private void arrancarServidor() throws Exception {
 
         servidor = HttpServer.create(
@@ -158,14 +165,14 @@ class EstadisticasGlobalesGUITest {
     }
 
     private void pulsarGenerarConDialogo()
-            throws Exception {
+        throws Exception {
 
         JButton boton = componente(
                 "botonGenerar", JButton.class);
 
         SwingUtilities.invokeAndWait(() -> {
 
-            Timer temporizador = new Timer(100, e -> {
+            temporizadorDialogos = new Timer(100, e -> {
 
                 for (Window w : Window.getWindows()) {
 
@@ -174,25 +181,27 @@ class EstadisticasGlobalesGUITest {
                             && w.isShowing()) {
 
                         w.dispose();
-
-                        ((Timer) e.getSource()).stop();
                     }
                 }
             });
 
-            temporizador.start();
-
-            // Evita que el temporizador quede activo
-            // si no aparece ningún diálogo.
-            Timer limite = new Timer(10000,
-                    e -> temporizador.stop());
-
-            limite.setRepeats(false);
-
-            limite.start();
-
-            boton.doClick();
+            temporizadorDialogos.start();
         });
+
+        java.util.concurrent.CompletableFuture<Void> pulsacion =
+                new java.util.concurrent.CompletableFuture<>();
+
+        SwingUtilities.invokeLater(() -> {
+            try {
+                boton.doClick();
+                pulsacion.complete(null);
+            } catch (Throwable e) {
+                pulsacion.completeExceptionally(e);
+            }
+        });
+
+        pulsacion.get(20,
+                java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private void esperarResultado() throws Exception {
