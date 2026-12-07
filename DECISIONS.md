@@ -1561,6 +1561,178 @@ Las tablas de clases de equivalencia, de valores límite y de casos pairwise est
 - Wikis: [Iteración 3](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-03), [6](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-06), [9](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-09), [12](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-12), [15](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-15) y [18](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-18).
 
 
+## Iteración 21 — CDU21: Generar estadísticas globales y reportes de uso (RF21)
+
+### Servicio y organización del código
+
+**Decisión:** definir el contrato en `IEstadisticasGlobalesService`, implementado por `EstadisticasGlobalesServiceImpl`, y representar los resultados mediante el record `ReporteGlobal`.
+
+El acceso a los datos de las demás iteraciones se realiza mediante la interfaz `IFuentesEstadisticasGlobales` y su implementación `FuentesEstadisticasGlobalesHttp`.
+
+**Justificación:** separar las responsabilidades, reducir el acoplamiento entre casos de uso y facilitar las pruebas mediante proveedores simulados, manteniendo la arquitectura del proyecto.
+
+### Integración con otras iteraciones
+
+**Decisión:** obtener los datos mediante consultas HTTP a los servicios existentes, sin duplicar su almacenamiento ni sus cálculos.
+
+El CDU21 utiliza las siguientes dependencias:
+
+| Iteración | Información obtenida |
+|---|---|
+| IT10 — Roles y permisos | Comprobación del rol del usuario. |
+| IT11 — Auditoría | Actividades registradas y accesos denegados. |
+| IT19 — Estadísticas médicas | Solicitudes, pruebas realizadas e incidencias. |
+| IT20 — Informes operativos | Ocupación, cancelaciones y tiempos de espera. |
+
+**Justificación:** reutilizar las funcionalidades existentes y obtener información actualizada de los servicios responsables de cada conjunto de datos.
+
+### Ampliación de las iteraciones existentes
+
+**Decisión:** ampliar las interfaces y operaciones HTTP necesarias para permitir la consulta de información global por parte del administrador.
+
+Las modificaciones realizadas son:
+
+- **IT2:** incorporación del método `listarTodas()` y de la ruta `GET /solicitudes/globales`.
+- **IT7:** incorporación de la ruta `GET /realizaciones/globales`.
+- **IT15:** habilitación de la consulta de lectura de la lista de espera para el administrador.
+- **IT19:** incorporación de consultas y cálculos de estadísticas médicas globales mediante `GET /estadisticas/globales`.
+- **IT20:** incorporación de las rutas `/globales/ocupacion`, `/globales/cancelaciones` y `/globales/esperas`.
+
+Se mantienen las operaciones originales y se adaptan las pruebas afectadas por las ampliaciones de las interfaces y los permisos.
+
+**Justificación:** las operaciones disponibles inicialmente estaban orientadas a las consultas individuales de los médicos o a las funciones de otros roles. El CDU21 requiere reunir información global del sistema.
+
+Las ampliaciones deberán revisarse con los responsables de las iteraciones afectadas antes de su integración en `develop`.
+
+### Comunicación entre cliente y servidor
+
+**Decisión:** comunicar `EstadisticasGlobalesHttpClient` con `EstadisticasGlobalesHttpServer` mediante HTTP, en `127.0.0.1`, utilizando el puerto predeterminado 8099, configurable mediante la propiedad `estadisticasglobales.puerto`.
+
+Las operaciones disponibles son:
+
+| Operación | Método y ruta |
+|---|---|
+| Comprobar disponibilidad | GET `/estadisticas-globales` |
+| Generar informe | GET `/estadisticas-globales/reporte?desde=&hasta=` |
+
+El servidor devuelve el informe en texto codificado en UTF-8 y utiliza los siguientes códigos HTTP:
+
+- 200: consulta realizada correctamente.
+- 400: fechas o parámetros incorrectos.
+- 401: ausencia de credenciales.
+- 403: acceso no autorizado.
+- 404: ruta no encontrada.
+- 405: método no permitido.
+- 503: servicio dependiente no disponible.
+- 500: error interno del servidor.
+
+**Justificación:** mantener la misma estructura de comunicación que el resto de iteraciones y proporcionar respuestas controladas ante errores.
+
+### Control de acceso y seguridad
+
+**Decisión:** utilizar HTTP Basic y consultar el servicio de roles del CDU10 para comprobar que el usuario tiene el rol `ADMINISTRADOR`.
+
+La generación de informes constituye una operación de lectura. Las nuevas consultas globales no permiten modificar solicitudes ni realizaciones.
+
+El informe no incluye indicaciones clínicas, justificaciones, observaciones médicas ni descripciones de incidencias.
+
+**Justificación:** restringir el acceso a la información global del sistema y evitar la exposición de información clínica innecesaria.
+
+### Generación del informe global
+
+**Decisión:** organizar el informe en cinco apartados:
+
+- Estadísticas de pruebas.
+- Estadísticas de citas.
+- Ocupación de agendas.
+- Tiempos de espera actuales.
+- Auditoría y seguridad.
+
+El administrador selecciona una fecha inicial y una fecha final. Ambas son obligatorias y la fecha inicial no puede ser posterior a la final.
+
+El porcentaje de cancelaciones se calcula dividiendo el número de citas canceladas entre el total de citas y multiplicando el resultado por 100. Si no existen citas, se devuelve 0.
+
+**Justificación:** presentar la información de forma organizada y facilitar la interpretación de los indicadores del sistema.
+
+### Interfaz del cliente
+
+**Decisión:** construir `EstadisticasGlobalesGUI` mediante Swing, con los campos `Usuario`, `Contraseña`, `Fecha desde` y `Fecha hasta`, y los botones `Generar informe` y `Limpiar`.
+
+La clase `ValidacionesEstadisticasGlobales` comprueba las entradas antes de enviar la petición al servidor.
+
+El informe se presenta en un `JTextArea` no editable. Las peticiones se realizan mediante `SwingWorker`, evitando bloquear la interfaz gráfica durante la consulta.
+
+**Justificación:** mantener la coherencia con las interfaces de las demás iteraciones y facilitar el uso de la aplicación.
+
+### Almacenamiento y limitaciones conocidas
+
+**Decisión:** no incorporar un almacenamiento propio para las estadísticas. Los informes se generan consultando los servicios correspondientes en cada petición.
+
+Se identifican las siguientes limitaciones:
+
+- Los datos de los servicios dependientes se mantienen en memoria y se pierden al reiniciar sus procesos.
+- La ocupación se calcula mediante coincidencia horaria para los médicos configurados mediante la propiedad `estadisticasglobales.medicos`. Por tanto, constituye una estimación y no garantiza la representación de todos los médicos del sistema.
+- Los tiempos de espera corresponden a las solicitudes pendientes en la fecha de consulta, no a un histórico del periodo seleccionado.
+- La auditoría refleja los registros disponibles en el CDU11 y no garantiza la contabilización de todas las actividades de los demás servidores.
+- Las estadísticas médicas seleccionan las solicitudes según su fecha de creación.
+
+**Justificación:** reutilizar la información disponible sin introducir datos ficticios ni presentar estimaciones como resultados exactos.
+
+### Organización de las pruebas
+
+**Decisión:** mantener las pruebas en `src/test/java` de cada módulo, dentro del mismo paquete que las clases probadas.
+
+Se utilizan JUnit Jupiter, clases de equivalencia, valores límite y conjetura de errores para comprobar las validaciones, los cálculos, las comunicaciones HTTP y los permisos.
+
+Las pruebas del servidor se organizan en:
+
+- `ReporteGlobalTest`.
+- `EstadisticasGlobalesServiceImplTest`.
+- `FuentesEstadisticasGlobalesHttpTest`.
+- `EstadisticasGlobalesHttpServerTest`.
+
+Las pruebas del cliente se organizan en:
+
+- `ValidacionesEstadisticasGlobalesTest`.
+- `EstadisticasGlobalesHttpClientTest`.
+- `EstadisticasGlobalesGUITest`.
+
+Se utilizan proveedores y servidores HTTP simulados exclusivamente durante las pruebas, sin necesidad de arrancar manualmente los servicios dependientes.
+
+### Resultados y verificación
+
+**Resultado:** la ejecución de `mvn clean verify` finaliza correctamente con `BUILD SUCCESS`.
+
+Se ha alcanzado el 100 % de cobertura en `EstadisticasGlobalesHttpServer`, incluyendo el método `main()` y la parada controlada del servidor.
+
+También se ha comprobado manualmente:
+
+- La generación del informe mediante peticiones HTTP.
+- La recuperación de solicitudes registradas.
+- La recuperación de actividades de auditoría.
+- El rechazo del acceso de un médico mediante el código 403.
+- El funcionamiento de la interfaz gráfica y su comunicación con el servidor.
+
+Los porcentajes definitivos de cobertura de los paquetes del cliente y del servidor se documentarán en la wiki a partir de los informes de JaCoCo.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** utilizar ChatGPT como herramienta de apoyo para la implementación de las clases del cliente y del servidor, la integración con las demás iteraciones, la preparación de las pruebas unitarias y la resolución de errores.
+
+Celia ha incorporado el código al proyecto, ejecutado las pruebas, comprobado las peticiones HTTP, verificado el funcionamiento de la interfaz gráfica y revisado los informes de cobertura.
+
+**Justificación:** dejar constancia del uso de herramientas de inteligencia artificial y de las comprobaciones realizadas durante el desarrollo, siguiendo las indicaciones del profesorado.
+
+### Trazabilidad
+
+- Rama: `feature/cdu21-estadisticas-globales`.
+- Caso de uso: CDU21.
+- Requisito funcional: RF21.
+- Documentación: https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-21
+
+La aprobación y la integración de los cambios se acreditarán mediante el historial de la correspondiente pull request hacia `develop`.
+
+
 ## Iteración 22 — CDU22: Configurar integraciones (RF20)
 
 ### Alcance
