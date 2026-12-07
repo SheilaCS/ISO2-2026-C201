@@ -109,7 +109,7 @@ Las entradas no válidas se mantienen en `AutenticacionServiceImplTest`. Cada un
 
 **Justificación:** dejar explícita la relación entre las clases de equivalencia, las combinaciones seleccionadas y los tests. Las combinaciones válidas ya estaban comprobadas en las pruebas anteriores; la ampliación las organiza en una prueba parametrizada.
 
-**Rama:** `hotfix/tests-pairwise-cdu01`.
+**Rama:** `bugfix/tests-pairwise-cdu01`.
 
 **Alcance:** no se modifica el código de producción.
 
@@ -721,7 +721,7 @@ Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMIN
 | `cambiarRol` | 16 | 8 | 6 | 14 |
 | `concederPermiso` / `retirarPermiso` | 16 | 8 | 3 | 11 |
 
-Las pruebas existentes cubrían los casos de error, pero no las combinaciones válidas. Se corrige en la rama `hotfix/tests-pairwise-cdu10`, que **solo añade pruebas** (`RolesServiceImplPairwiseTest`, 25 casos parametrizados) y no modifica el código de producción.
+Las pruebas existentes cubrían los casos de error, pero no las combinaciones válidas. Se corrige en la rama `bugfix/tests-pairwise-cdu10`, que **solo añade pruebas** (`RolesServiceImplPairwiseTest`, 25 casos parametrizados) y no modifica el código de producción.
 
 **Resultado:** 25 pruebas nuevas superadas. Las tablas de clases de equivalencia y de casos están en la wiki, página «Iteración 10».
 
@@ -1141,7 +1141,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 En `prescribir` se combinan la prioridad, la fecha de la primera revisión, los meses entre revisiones y el número de revisiones, con tres valores válidos cada uno (los dos límites y uno intermedio), mediante la matriz ortogonal L9(3^4). En `generarPendientes` se combinan el médico (el que prescribió u otro), las revisiones pendientes (sí o no) y el servidor de solicitudes (disponible o caído) mediante la matriz L4(2^3). Los casos de error son los de las pruebas existentes de `SeguimientosServiceImplTest`, que prueban un valor no válido cada vez: `S3` a `S9`, `S11` y `S14` en `prescribir`, y `S19` y `S20` en `generarPendientes`.
 
-Las pruebas existentes cubrían los casos de error y los valores límite, pero no todas las combinaciones válidas pairwise. La PR #98 del CDU16 ya estaba integrada en `develop`, así que se corrige en la rama `hotfix/tests-pairwise-cdu16`, que **solo añade pruebas** (`SeguimientosServiceImplPairwiseTest`, 13 casos parametrizados) y no modifica el código de producción.
+Las pruebas existentes cubrían los casos de error y los valores límite, pero no todas las combinaciones válidas pairwise. La PR #98 del CDU16 ya estaba integrada en `develop`, así que se corrige en la rama `bugfix/tests-pairwise-cdu16`, que **solo añade pruebas** (`SeguimientosServiceImplPairwiseTest`, 13 casos parametrizados) y no modifica el código de producción.
 
 **Resultado:** 13 pruebas nuevas superadas. El CDU16 pasa a tener 158 pruebas: 121 del servidor y 37 del cliente. Las tablas de clases de equivalencia y de casos pairwise están en la wiki, página «Iteración 16».
 
@@ -1360,7 +1360,7 @@ El periodo (`desde` y `hasta`, formato AAAA-MM-DD) es opcional e incluye los dos
 
 **Justificación:** las estadísticas son las de las pruebas que el médico solicita, por lo que se usa el mismo permiso que el CDU2, el CDU14 y el CDU16, sin añadir uno nuevo al CDU10. No existe ningún parámetro para pedir las estadísticas de otro médico. Se usa el puerto 8098. El 8096 lo utiliza el CDU17 y el 8097 está reservado para el CDU20.
 
-Corrección del puerto (05/12): el CDU19 se integró con el puerto 8096, que ya utilizaba el CDU17, por lo que los dos servidores no podían arrancar a la vez. Se cambia al 8098 en la rama hotfix/puerto-cdu19. Solo cambia el puerto predeterminado, que sigue siendo configurable con estadisticas.puerto.
+Corrección del puerto (05/12): el CDU19 se integró con el puerto 8096, que ya utilizaba el CDU17, por lo que los dos servidores no podían arrancar a la vez. Se cambia al 8098 en la rama bugfix/puerto-cdu19. Solo cambia el puerto predeterminado, que sigue siendo configurable con estadisticas.puerto.
 
 ### Interfaz del cliente
 
@@ -1542,7 +1542,7 @@ Las tablas de clases de equivalencia, de valores límite y de casos pairwise est
 
 **Contexto:** al contrastar las tablas pairwise con las pruebas de la v1.0.0 (cerrada el 30/11/2026) se comprobó que los casos con valores no válidos estaban cubiertos, pero **la v1.0.0 no cubría todas las combinaciones válidas pairwise** ni algunos valores límite.
 
-**Decisión:** corregirlo después de la v1.0.0 en una rama aparte, `hotfix/tests-pairwise`, creada desde `develop`. La corrección **solo añade pruebas**: no modifica el código de producción ni la v1.0.0 ya liberada (etiqueta, GitHub Release y archivos `.jar`), que se mantienen sin cambios.
+**Decisión:** corregirlo después de la v1.0.0 en una rama aparte, `bugfix/tests-pairwise`, creada desde `develop`. La corrección **solo añade pruebas**: no modifica el código de producción ni la v1.0.0 ya liberada (etiqueta, GitHub Release y archivos `.jar`), que se mantienen sin cambios.
 
 | Iteración | Qué no cubrían las pruebas de la v1.0.0 | Pruebas nuevas |
 |---|---|---:|
@@ -1557,7 +1557,7 @@ Las tablas de clases de equivalencia, de valores límite y de casos pairwise est
 
 ### Trazabilidad
 
-- Rama `hotfix/tests-pairwise`; la aprobación y la integración se acreditan mediante el historial de su pull request.
+- Rama `bugfix/tests-pairwise`; la aprobación y la integración se acreditan mediante el historial de su pull request.
 - Wikis: [Iteración 3](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-03), [6](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-06), [9](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-09), [12](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-12), [15](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-15) y [18](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-18).
 
 
@@ -1925,7 +1925,7 @@ Responde a dos observaciones de la revisión de la v1.0.0:
 
 ### Resultados y verificación
 
-`mvn clean verify` sobre la rama `hotfix/autenticacion-servidores` (6/12/2026): **BUILD SUCCESS**.
+`mvn clean verify` sobre la rama `bugfix/autenticacion-servidores` (6/12/2026): **BUILD SUCCESS**.
 
 - Servidor: 1315 pruebas, 0 fallos, 0 errores (1293 antes de este cambio).
 - Cliente: 907 pruebas, 0 fallos, 0 errores (889 antes de este cambio).
@@ -1933,6 +1933,6 @@ Responde a dos observaciones de la revisión de la v1.0.0:
 
 ### Trazabilidad y uso de IA
 
-- Autenticación de citas, agendas y Mis citas: rama `hotfix/autenticacion-servidores`, pull request #120 (hallazgos H-01 y H-02).
-- Datos de demostración de la lista de espera: rama `hotfix/lista-espera-demo`, pull request #119.
+- Autenticación de citas, agendas y Mis citas: rama `bugfix/autenticacion-servidores`, pull request #120 (hallazgos H-01 y H-02).
+- Datos de demostración de la lista de espera: rama `bugfix/lista-espera-demo`, pull request #119.
 - Hemos utilizado IA como apoyo para escribir el código y las pruebas. La ejecución de `mvn clean verify`, la revisión y la integración las hace el equipo.
