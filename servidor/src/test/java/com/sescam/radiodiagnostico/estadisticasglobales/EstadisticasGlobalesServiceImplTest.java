@@ -4,11 +4,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
+import com.sun.net.httpserver.HttpServer;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("CDU21 · Servidor · Servicio de estadísticas globales")
 class EstadisticasGlobalesServiceImplTest {
 
     private EstadisticasGlobalesServiceImpl servicio;
@@ -32,10 +38,12 @@ class EstadisticasGlobalesServiceImplTest {
     }
 
     // Fuente simulada utilizada exclusivamente en las pruebas.
+
     private static class FuentesFalsas
             implements IFuentesEstadisticasGlobales {
 
         boolean administrador = true;
+        boolean falloFuente = false;
 
         List<String> registros = List.of(
                 "2026-03-10 | Usuario: medico | Detalles: Acceso PERMITIDO",
@@ -56,6 +64,12 @@ class EstadisticasGlobalesServiceImplTest {
                 String autorizacion,
                 LocalDate desde,
                 LocalDate hasta) {
+
+            if (falloFuente) {
+
+                throw new IllegalStateException(
+                        "Fuente no disponible");
+            }
 
             return new EstadisticasMedicas(10, 8, 2);
         }
@@ -320,5 +334,151 @@ class EstadisticasGlobalesServiceImplTest {
         assertThrows(IllegalStateException.class,
                 () -> servicio.generarReporte(
                         AUTORIZACION, DESDE, HASTA));
+    }
+
+    // NUEVAS PRUEBAS SOLICITADAS EN LA REVISIÓN DEL CDU21.
+
+    @Test
+    @DisplayName("Rechazar informe cuando falla una fuente de datos")
+    void falloDeFuente() {
+
+        fuentes.falloFuente = true;
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> servicio.generarReporte(
+                        AUTORIZACION, DESDE, HASTA));
+
+        assertEquals(
+                "Fuente no disponible",
+                error.getMessage());
+    }
+
+    @Test
+    @DisplayName("Contar únicamente los accesos denegados")
+    void contarSoloAccesosDenegados() {
+
+        fuentes.registros = List.of(
+                "2026-01-02 | Detalles: Acceso DENEGADO",
+                "2026-01-02 | Detalles: Acceso PERMITIDO",
+                "2026-01-02 | Detalles: Acceso DENEGADO por otro motivo"
+        );
+
+        ReporteGlobal reporte = servicio.generarReporte(
+                AUTORIZACION, DESDE, HASTA);
+
+        assertEquals(3, reporte.actividadesRegistradas());
+
+        assertEquals(1, reporte.accesosDenegados());
+    }
+
+    @Test
+    @DisplayName("Excluir registro del día anterior al inicio")
+    void registroDiaAnterior() {
+
+        fuentes.registros = List.of(
+                DESDE.minusDays(1)
+                + " | Detalles: Acceso DENEGADO");
+
+        ReporteGlobal reporte = servicio.generarReporte(
+                AUTORIZACION, DESDE, HASTA);
+
+        assertEquals(0, reporte.actividadesRegistradas());
+
+        assertEquals(0, reporte.accesosDenegados());
+    }
+
+    @Test
+    @DisplayName("Excluir registro del día posterior al final")
+    void registroDiaPosterior() {
+
+        fuentes.registros = List.of(
+                HASTA.plusDays(1)
+                + " | Detalles: Acceso DENEGADO");
+
+        ReporteGlobal reporte = servicio.generarReporte(
+                AUTORIZACION, DESDE, HASTA);
+
+        assertEquals(0, reporte.actividadesRegistradas());
+
+        assertEquals(0, reporte.accesosDenegados());
+    }
+
+    // Comprobar cada rol utilizando un servidor HTTP simulado.
+
+    private void comprobarRolSinPermiso(String rol)
+            throws Exception {
+
+        HttpServer servidor = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+
+        servidor.createContext(
+                "/roles/usuarios", intercambio -> {
+
+            byte[] cuerpo = ("rol=" + rol).getBytes(
+                    StandardCharsets.UTF_8);
+
+            intercambio.sendResponseHeaders(
+                    200, cuerpo.length);
+
+            try (var salida = intercambio.getResponseBody()) {
+
+                salida.write(cuerpo);
+            }
+        });
+
+        servidor.start();
+
+        try {
+
+            String base = "http://127.0.0.1:"
+                    + servidor.getAddress().getPort();
+
+            FuentesEstadisticasGlobalesHttp fuentesHttp =
+                    new FuentesEstadisticasGlobalesHttp(
+                            base,
+                            base + "/roles",
+                            base,
+                            base,
+                            "1");
+
+            EstadisticasGlobalesServiceImpl servicioHttp =
+                    new EstadisticasGlobalesServiceImpl(
+                            fuentesHttp);
+
+            String auth = "Basic "
+                    + Base64.getEncoder().encodeToString(
+                            "usuario.demo:demo".getBytes(
+                                    StandardCharsets.UTF_8));
+
+            assertThrows(SecurityException.class,
+                    () -> servicioHttp.generarReporte(
+                            auth, DESDE, HASTA));
+
+        } finally {
+
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Paciente sin permisos para generar informes")
+    void pacienteSinPermiso() throws Exception {
+
+        comprobarRolSinPermiso("PACIENTE");
+    }
+
+    @Test
+    @DisplayName("Médico sin permisos para generar informes")
+    void medicoSinPermiso() throws Exception {
+
+        comprobarRolSinPermiso("MEDICO");
+    }
+
+    @Test
+    @DisplayName("Administrativo sin permisos para generar informes")
+    void administrativoSinPermiso() throws Exception {
+
+        comprobarRolSinPermiso("ADMINISTRATIVO");
     }
 }

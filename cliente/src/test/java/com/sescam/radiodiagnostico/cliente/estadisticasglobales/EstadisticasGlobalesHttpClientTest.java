@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -13,6 +14,7 @@ import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("CDU21 · Cliente · Cliente HTTP de estadísticas globales")
 class EstadisticasGlobalesHttpClientTest {
 
     private HttpServer servidor;
@@ -84,10 +86,14 @@ class EstadisticasGlobalesHttpClientTest {
     @AfterEach
     void finalizar() {
 
-        servidor.stop(0);
+        if (servidor != null) {
+
+            servidor.stop(0);
+        }
     }
 
     @Test
+    @DisplayName("Constructor por defecto")
     void constructorPorDefecto() {
 
         assertNotNull(
@@ -95,6 +101,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Generar informe correctamente")
     void generarInformeCorrectamente() throws Exception {
 
         var resultado = cliente.generarReporte(
@@ -119,6 +126,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Comprobar cabecera de autorización")
     void comprobarAutorizacion() throws Exception {
 
         cliente.generarReporte(
@@ -137,6 +145,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Usuario no autenticado")
     void usuarioNoAutenticado() throws Exception {
 
         codigo = 401;
@@ -156,6 +165,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Usuario sin permisos")
     void usuarioSinPermisos() throws Exception {
 
         codigo = 403;
@@ -175,6 +185,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Periodo incorrecto")
     void periodoIncorrecto() throws Exception {
 
         codigo = 400;
@@ -193,6 +204,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Error interno del servidor")
     void errorInterno() throws Exception {
 
         codigo = 500;
@@ -211,6 +223,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Servicio no disponible")
     void servicioNoDisponible() throws Exception {
 
         codigo = 503;
@@ -229,9 +242,12 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Conexión incorrecta")
     void conexionIncorrecta() {
 
         servidor.stop(0);
+
+        servidor = null;
 
         assertThrows(IOException.class,
                 () -> cliente.generarReporte(
@@ -242,6 +258,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Consulta interrumpida")
     void consultaInterrumpida() {
 
         Thread.currentThread().interrupt();
@@ -262,6 +279,7 @@ class EstadisticasGlobalesHttpClientTest {
     }
 
     @Test
+    @DisplayName("Comprobar registro de respuesta")
     void comprobarRegistroRespuesta() {
 
         var resultado =
@@ -272,5 +290,33 @@ class EstadisticasGlobalesHttpClientTest {
 
         assertEquals(
                 "Informe correcto", resultado.texto());
+    }
+
+    // Nueva prueba solicitada en la revisión del CDU21.
+
+    @Test
+    @DisplayName("Autorización con caracteres especiales")
+    void autorizacionConCaracteresEspeciales()
+            throws Exception {
+
+        cliente.generarReporte(
+                "médico.ñ",
+                "cláve:ñ",
+                "2026-01-01",
+                "2026-12-31");
+
+        assertNotNull(autorizacionRecibida);
+
+        assertTrue(
+                autorizacionRecibida.startsWith("Basic "));
+
+        String credenciales = new String(
+                Base64.getDecoder().decode(
+                        autorizacionRecibida.substring(6)),
+                StandardCharsets.UTF_8);
+
+        assertEquals(
+                "médico.ñ:cláve:ñ",
+                credenciales);
     }
 }

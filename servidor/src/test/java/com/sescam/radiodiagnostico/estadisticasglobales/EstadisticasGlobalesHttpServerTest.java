@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import java.io.IOException;
 import java.net.URI;
@@ -16,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("CDU21 · Servidor · Servidor HTTP de estadísticas globales")
 class EstadisticasGlobalesHttpServerTest {
 
     private HttpServer servidor;
@@ -158,6 +160,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Servidor Disponible")
     void servidorDisponible() throws Exception {
 
         var respuesta = enviar("GET", "", null);
@@ -169,6 +172,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Generar Informe Correctamente")
     void generarInformeCorrectamente() throws Exception {
 
         var respuesta = enviar(
@@ -250,6 +254,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Ruta Incorrecta")
     void rutaIncorrecta() throws Exception {
 
         var respuesta = enviar(
@@ -259,6 +264,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Metodo Incorrecto")
     void metodoIncorrecto() throws Exception {
 
         var respuesta = enviar(
@@ -273,6 +279,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Metodo Incorrecto En Ruta Base")
     void metodoIncorrectoEnRutaBase() throws Exception {
 
         var respuesta = enviar(
@@ -282,6 +289,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Sin Autorizacion")
     void sinAutorizacion() throws Exception {
 
         var respuesta = enviar(
@@ -295,6 +303,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Autorizacion Vacia")
     void autorizacionVacia() throws Exception {
 
         var respuesta = enviar(
@@ -304,6 +313,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Usuario Sin Permiso")
     void usuarioSinPermiso() throws Exception {
 
         fuentes.administrador = false;
@@ -320,6 +330,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Fechas Ausentes")
     void fechasAusentes() throws Exception {
 
         var respuesta = enviar(
@@ -329,6 +340,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Consulta Vacia")
     void consultaVacia() throws Exception {
 
         var respuesta = enviar(
@@ -338,6 +350,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Fecha Inicial Vacia")
     void fechaInicialVacia() throws Exception {
 
         var respuesta = enviar(
@@ -349,6 +362,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Fecha Final Ausente")
     void fechaFinalAusente() throws Exception {
 
         var respuesta = enviar(
@@ -360,6 +374,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Formato Fecha Incorrecto")
     void formatoFechaIncorrecto() throws Exception {
 
         var respuesta = enviar(
@@ -374,6 +389,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Periodo Incorrecto")
     void periodoIncorrecto() throws Exception {
 
         var respuesta = enviar(
@@ -385,6 +401,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Parametro Sin Valor")
     void parametroSinValor() throws Exception {
 
         var respuesta = enviar(
@@ -396,6 +413,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Servicio No Disponible")
     void servicioNoDisponible() throws Exception {
 
         fuentes.falloServicio = true;
@@ -412,6 +430,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Error Interno")
     void errorInterno() throws Exception {
 
         fuentes.falloInterno = true;
@@ -425,6 +444,7 @@ class EstadisticasGlobalesHttpServerTest {
     }
 
     @Test
+    @DisplayName("Crear Servidor Por Defecto")
     void crearServidorPorDefecto() throws Exception {
 
         HttpServer otroServidor =
@@ -445,6 +465,7 @@ class EstadisticasGlobalesHttpServerTest {
 
     // NUEVO TEST: cobertura del método main.
     @Test
+    @DisplayName("Ejecutar Main")
     void ejecutarMain() throws Exception {
 
         String propiedad =
@@ -481,6 +502,7 @@ class EstadisticasGlobalesHttpServerTest {
 
     // NUEVO TEST: detener un servidor no iniciado.
     @Test
+    @DisplayName("Detener Servidor No Iniciado")
     void detenerServidorNoIniciado() {
 
         EstadisticasGlobalesHttpServer

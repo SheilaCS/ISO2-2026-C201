@@ -1,12 +1,15 @@
 package com.sescam.radiodiagnostico.cliente.estadisticasglobales;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("CDU21 · Cliente · Validaciones de estadísticas globales")
 class ValidacionesEstadisticasGlobalesTest {
 
     @Test
+    @DisplayName("Texto correcto")
     void textoCorrecto() {
 
         assertTrue(
@@ -15,6 +18,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Texto nulo")
     void textoNulo() {
 
         assertFalse(
@@ -23,6 +27,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Texto vacío")
     void textoVacio() {
 
         assertFalse(
@@ -31,6 +36,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Texto con espacios")
     void textoConEspacios() {
 
         assertFalse(
@@ -39,6 +45,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha correcta")
     void fechaCorrecta() {
 
         assertTrue(
@@ -47,6 +54,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha nula")
     void fechaNula() {
 
         assertFalse(
@@ -55,6 +63,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha vacía")
     void fechaVacia() {
 
         assertFalse(
@@ -63,6 +72,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha con espacios")
     void fechaConEspacios() {
 
         assertFalse(
@@ -71,6 +81,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha incorrecta")
     void fechaIncorrecta() {
 
         assertFalse(
@@ -79,6 +90,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Formato de fecha incorrecto")
     void formatoFechaIncorrecto() {
 
         assertFalse(
@@ -87,6 +99,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Fecha inexistente")
     void fechaInexistente() {
 
         assertFalse(
@@ -95,6 +108,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo correcto")
     void periodoCorrecto() {
 
         assertTrue(
@@ -105,6 +119,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo incorrecto")
     void periodoIncorrecto() {
 
         assertFalse(
@@ -115,6 +130,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo con fechas iguales")
     void periodoFechasIguales() {
 
         assertTrue(
@@ -125,6 +141,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo con fecha inicial incorrecta")
     void periodoFechaInicialIncorrecta() {
 
         assertFalse(
@@ -135,6 +152,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo con fecha final incorrecta")
     void periodoFechaFinalIncorrecta() {
 
         assertFalse(
@@ -145,6 +163,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo con fecha inicial nula")
     void periodoFechaInicialNula() {
 
         assertFalse(
@@ -155,6 +174,7 @@ class ValidacionesEstadisticasGlobalesTest {
     }
 
     @Test
+    @DisplayName("Periodo con fecha final nula")
     void periodoFechaFinalNula() {
 
         assertFalse(
@@ -162,5 +182,27 @@ class ValidacionesEstadisticasGlobalesTest {
                         .periodoValido(
                                 "2026-01-01",
                                 null));
+    }
+
+    // Nuevos casos de prueba de valores límite.
+
+    @Test
+    @DisplayName("Fecha bisiesta válida como valor límite")
+    void fechaBisiestaValida() {
+
+        assertTrue(
+                ValidacionesEstadisticasGlobales
+                        .fechaValida("2028-02-29"));
+    }
+
+    @Test
+    @DisplayName("Periodo invertido por un solo día")
+    void periodoInvertidoUnDia() {
+
+        assertFalse(
+                ValidacionesEstadisticasGlobales
+                        .periodoValido(
+                                "2026-12-07",
+                                "2026-12-06"));
     }
 }

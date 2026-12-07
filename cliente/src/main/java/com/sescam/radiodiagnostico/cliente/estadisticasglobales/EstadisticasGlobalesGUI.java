@@ -6,6 +6,8 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 public class EstadisticasGlobalesGUI extends JFrame {
 
@@ -23,10 +25,22 @@ public class EstadisticasGlobalesGUI extends JFrame {
     private final JLabel etiquetaEstado;
 
     private final EstadisticasGlobalesHttpClient cliente;
+    private final Consumer<String> errores;
 
     public EstadisticasGlobalesGUI() {
 
-        cliente = new EstadisticasGlobalesHttpClient();
+        this(new EstadisticasGlobalesHttpClient(), null);
+    }
+
+    // Constructor que permite utilizar un servidor de pruebas.
+    EstadisticasGlobalesGUI(
+            EstadisticasGlobalesHttpClient cliente,
+            Consumer<String> errores) {
+
+        this.cliente = Objects.requireNonNull(cliente);
+
+        this.errores = errores == null
+                ? this::mostrarDialogo : errores;
 
         setTitle("SESCAM - Estadísticas globales");
 
@@ -215,6 +229,12 @@ public class EstadisticasGlobalesGUI extends JFrame {
             return;
         }
 
+        // Vaciar la contraseña por seguridad.
+
+        campoContrasena.setText("");
+
+        // Desactivar los botones durante la consulta.
+
         botonGenerar.setEnabled(false);
 
         botonLimpiar.setEnabled(false);
@@ -283,6 +303,8 @@ public class EstadisticasGlobalesGUI extends JFrame {
 
                 } finally {
 
+                    // Reactivar los botones al terminar.
+
                     botonGenerar.setEnabled(true);
 
                     botonLimpiar.setEnabled(true);
@@ -309,7 +331,16 @@ public class EstadisticasGlobalesGUI extends JFrame {
                 "Introduzca los datos para generar un informe.");
     }
 
+    // Permite comprobar los errores sin bloquear los tests.
+
     private void mostrarError(String mensaje) {
+
+        errores.accept(mensaje);
+    }
+
+    // Mostrar el diálogo de error al usuario real.
+
+    private void mostrarDialogo(String mensaje) {
 
         JOptionPane.showMessageDialog(
                 this,

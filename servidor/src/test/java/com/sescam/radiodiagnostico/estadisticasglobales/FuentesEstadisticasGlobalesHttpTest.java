@@ -12,9 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("CDU21 · Servidor · Fuentes HTTP de estadísticas globales")
 class FuentesEstadisticasGlobalesHttpTest {
 
     private HttpServer servidor;
@@ -99,6 +101,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Constructor Por Defecto")
     void constructorPorDefecto() {
 
         assertNotNull(
@@ -106,6 +109,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Administrador Valido")
     void administradorValido() {
 
         respuesta = "usuario=admin.demo&rol=ADMINISTRADOR";
@@ -120,6 +124,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Usuario No Administrador")
     void usuarioNoAdministrador() {
 
         respuesta = "usuario=medico.demo&rol=MEDICO";
@@ -128,18 +133,21 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Autorizacion Nula")
     void autorizacionNula() {
 
         assertFalse(fuentes.esAdministrador(null));
     }
 
     @Test
+    @DisplayName("Autorizacion Vacia")
     void autorizacionVacia() {
 
         assertFalse(fuentes.esAdministrador(""));
     }
 
     @Test
+    @DisplayName("Autorizacion Incorrecta")
     void autorizacionIncorrecta() {
 
         assertFalse(
@@ -147,6 +155,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Base64 Incorrecto")
     void base64Incorrecto() {
 
         assertFalse(
@@ -154,6 +163,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Credenciales Sin Separador")
     void credencialesSinSeparador() {
 
         String credenciales = "Basic "
@@ -166,6 +176,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Credenciales Sin Usuario")
     void credencialesSinUsuario() {
 
         String credenciales = "Basic "
@@ -178,6 +189,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Administrador Sin Permiso")
     void administradorSinPermiso() {
 
         codigo = 403;
@@ -187,6 +199,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Administrador No Autenticado")
     void administradorNoAutenticado() {
 
         codigo = 401;
@@ -196,6 +209,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Respuesta Sin Rol")
     void respuestaSinRol() {
 
         respuesta = "usuario=admin.demo";
@@ -205,6 +219,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consultar Estadisticas Medicas")
     void consultarEstadisticasMedicas() {
 
         respuesta = "totalSolicitudes=10"
@@ -234,6 +249,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consultar Ocupacion")
     void consultarOcupacion() {
 
         respuesta = "totalHorarios=20"
@@ -272,6 +288,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Ocupacion Sin Medicos")
     void ocupacionSinMedicos() {
 
         var fuente = crearFuentes("");
@@ -282,6 +299,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Ocupacion Medicos Nulos")
     void ocupacionMedicosNulos() {
 
         var fuente = crearFuentes(null);
@@ -292,6 +310,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consultar Cancelaciones")
     void consultarCancelaciones() {
 
         respuesta = "total=10&canceladas=2"
@@ -310,6 +329,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consultar Esperas")
     void consultarEsperas() {
 
         respuesta = "fecha=2026-12-06"
@@ -337,6 +357,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consultar Auditoria")
     void consultarAuditoria() {
 
         respuesta = "2026-01-01 | Acceso PERMITIDO\n"
@@ -352,6 +373,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Auditoria Vacia")
     void auditoriaVacia() {
 
         respuesta = "";
@@ -361,6 +383,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Auditoria Sin Registros")
     void auditoriaSinRegistros() {
 
         respuesta = "No hay registros de auditoría.";
@@ -370,6 +393,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consulta Sin Autorizacion")
     void consultaSinAutorizacion() {
 
         respuesta = "";
@@ -381,6 +405,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consulta Autorizacion Vacia")
     void consultaAutorizacionVacia() {
 
         respuesta = "";
@@ -392,6 +417,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Respuesta No Autorizada")
     void respuestaNoAutorizada() {
 
         codigo = 401;
@@ -402,6 +428,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Respuesta Prohibida")
     void respuestaProhibida() {
 
         codigo = 403;
@@ -412,6 +439,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Error Del Servidor")
     void errorDelServidor() {
 
         codigo = 500;
@@ -422,6 +450,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Campo Ausente")
     void campoAusente() {
 
         respuesta = "totalSolicitudes=10&realizadas=8";
@@ -432,6 +461,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Campo Vacio")
     void campoVacio() {
 
         respuesta = "totalSolicitudes="
@@ -443,6 +473,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Entero Incorrecto")
     void enteroIncorrecto() {
 
         respuesta = "totalSolicitudes=abc"
@@ -454,6 +485,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Decimal Incorrecto")
     void decimalIncorrecto() {
 
         respuesta = "fecha=2026-12-06"
@@ -464,6 +496,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Decimal No Finito")
     void decimalNoFinito() {
 
         respuesta = "fecha=2026-12-06"
@@ -474,6 +507,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Ignorar Parametro Incorrecto")
     void ignorarParametroIncorrecto() {
 
         respuesta = "incorrecto&total=10"
@@ -485,6 +519,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Servidor No Disponible")
     void servidorNoDisponible() {
 
         servidor.stop(0);
@@ -495,6 +530,7 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
+    @DisplayName("Consulta Interrumpida")
     void consultaInterrumpida() {
 
         Thread.currentThread().interrupt();
