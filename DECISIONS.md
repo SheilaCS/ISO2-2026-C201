@@ -1936,3 +1936,14 @@ Responde a dos observaciones de la revisión de la v1.0.0:
 - Autenticación de citas, agendas y Mis citas: rama `hotfix/autenticacion-servidores`, pull request #120 (hallazgos H-01 y H-02).
 - Datos de demostración de la lista de espera: rama `hotfix/lista-espera-demo`, pull request #119.
 - Hemos utilizado IA como apoyo para escribir el código y las pruebas. La ejecución de `mvn clean verify`, la revisión y la integración las hace el equipo.
+
+
+### Corrección del nombre de las ramas de corrección (7/12/2026)
+
+**Error:** al crear las ramas de corrección de las pruebas pairwise, de los puertos, de la autenticación y de otros ajustes posteriores a la v1.0.0, usamos el prefijo `hotfix/`. Fue un error nuestro. Según el plan de gestión de la configuración, una rama `hotfix` se crea desde `main` (desde la etiqueta de una versión publicada) y se integra de nuevo en `main`. Nuestras ramas salían de `develop` y se integraron en `develop`, por lo que debían llamarse `bugfix/`.
+
+**Decisión:** renombrar las nueve ramas a `bugfix/arreglar-test`, `bugfix/autenticacion-servidores`, `bugfix/cdu13-interfaz-notificaciones`, `bugfix/lista-espera-demo`, `bugfix/puerto-cdu19`, `bugfix/tests-pairwise`, `bugfix/tests-pairwise-cdu01`, `bugfix/tests-pairwise-cdu10` y `bugfix/tests-pairwise-cdu16`. El contenido y los commits no cambian. Las pull requests #99, #101, #102, #106, #107, #115, #118, #119 y #120 conservan en su historial el nombre antiguo, porque GitHub no lo modifica en las PR ya integradas.
+
+**Justificación:** que el nombre de cada rama refleje de dónde sale y adónde se integra, tal y como describe el plan de gestión de la configuración.
+
+**Criterio a partir de ahora:** `bugfix/*` sale de `develop` y vuelve a `develop`; `hotfix/*` sale de `main`, desde la etiqueta publicada, y vuelve a `main`. En la wiki se han actualizado las menciones a estas ramas (Planificación, Evaluación de calidad, Gestión de configuración, Decisiones y las iteraciones 1 y 16).
