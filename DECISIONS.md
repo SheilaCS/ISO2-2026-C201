@@ -1735,107 +1735,140 @@ La aprobación y la integración de los cambios se acreditarán mediante el hist
 
 ## Iteración 22 — CDU22: Configurar integraciones (RF20)
 
-### Alcance
+### Alcance de la implementación
 
-**Decisión:** implementar la configuración de los sistemas `SSO`, `HCE`, `ADMISION` y `RIS_PACS`.
+**Decisión:** desarrollar la gestión de la configuración de los cuatro sistemas externos previstos en RF20: `SSO`, `HCE`, `ADMISION` y `RIS_PACS`.
 
-Permitimos guardar, consultar, listar y activar/desactivar configuraciones, comprobar su disponibilidad HTTP y consultar la auditoría.
+Permitimos guardar, consultar, listar y activar o desactivar configuraciones, comprobar su disponibilidad HTTP y consultar la auditoría de las operaciones.
 
-**Justificación:** proporcionar al administrador la gestión de las conexiones previstas en RF20, siguiendo la estructura del proyecto.
+**Justificación:** consideramos que estas operaciones cubren las necesidades del caso de uso de configuración dentro del alcance seleccionado para este proyecto académico.
 
-**Limitación:** configurar un endpoint y comprobar su respuesta HTTP no implementa el intercambio funcional con el sistema externo. La autenticación sigue siendo local y no se implementan operaciones corporativas SSO, HCE, admisión, DICOM, HL7 o FHIR.
+La conexión con proveedores corporativos reales y la centralización de servicios entre procesos quedan fuera de ese alcance. Mantenemos la autenticación de demostración del CDU1 y las instancias locales de roles y auditoría.
 
-El trabajo teórico también contempla sustituir la autenticación local por SSO en CDU22. Esa parte no está implementada y debe conciliarse con el alcance acordado antes de declarar RF20 completamente cerrado.
+Esta decisión ajusta la previsión inicial de sustituir la autenticación local por SSO en CDU22. La funcionalidad entregada comprende la configuración y su comprobación HTTP; no implementa autenticación corporativa ni intercambios funcionales HCE, admisión, DICOM, HL7 o FHIR.
 
-### Organización del código
+Activar una configuración permite comprobarla, pero no inicia automáticamente una integración externa.
 
-**Decisión:** separar contrato, implementación, datos, comunicación y presentación.
+### Separación del contrato y la implementación
 
-- `IIntegracionesService`: contrato del servicio.
-- `IntegracionesServiceImpl`: gestión de configuraciones en memoria.
-- `ConfiguracionIntegracion` y `SistemaExterno`: datos y validación.
-- `ComprobadorConexionHttp`: comprobación de disponibilidad.
-- `IntegracionesHttpServer`: operaciones HTTP y control de acceso.
-- `IntegracionesHttpClient`: comunicación del cliente.
-- `IntegracionesGUI`: pantalla Swing.
+**Decisión:** organizar el módulo mediante las siguientes clases:
 
-Tras la revisión de la PR #109, añadimos la interfaz y renombramos `IntegracionesService` a `IntegracionesServiceImpl`. Adaptamos el servidor y los tests sin cambiar las reglas de negocio.
+| Clase | Responsabilidad |
+|---|---|
+| `IIntegracionesService` | Contrato de las operaciones de configuración |
+| `IntegracionesServiceImpl` | Gestión de las configuraciones en memoria |
+| `ConfiguracionIntegracion` | Datos inmutables y validación de una configuración |
+| `SistemaExterno` | Identificación de los cuatro sistemas admitidos |
+| `ComprobadorConexionHttp` | Comprobación de disponibilidad HTTP |
+| `IntegracionesHttpServer` | Atención de peticiones, acceso y auditoría |
+| `IntegracionesHttpClient` | Comunicación HTTP del cliente |
+| `IntegracionesGUI` | Presentación y operaciones de la pantalla |
 
-**Justificación:** mantener la estructura de los demás módulos y hacer que el servidor dependa del contrato del servicio.
+Tras la revisión de la implementación inicial, añadimos `IIntegracionesService` y renombramos `IntegracionesService` a `IntegracionesServiceImpl`. Adaptamos el servidor y los tests sin cambiar las reglas de negocio.
+
+**Justificación:** mantener la estructura utilizada en los demás módulos y hacer que el servidor dependa del contrato del servicio.
 
 ### Almacenamiento y validación
 
 **Decisión:** guardar una configuración por sistema en un `EnumMap` en memoria.
 
-Una configuración válida sustituye la anterior. Si la validación falla, se conservan los datos existentes. Los métodos están sincronizados y el listado devuelve una copia inmutable.
+Una configuración válida sustituye la anterior. La validación se realiza antes de modificar el mapa, por lo que un intento incorrecto conserva los datos existentes. Los métodos están sincronizados y el listado devuelve una copia inmutable.
 
-Admitimos direcciones HTTP y HTTPS con servidor válido y puerto explícito entre 1 y 65535, o sin puerto explícito. Rechazamos sistemas nulos, direcciones ausentes o incorrectas, credenciales en la URL, parámetros de consulta y fragmentos. Eliminamos los espacios exteriores.
+Admitimos direcciones absolutas HTTP y HTTPS con un servidor válido. El puerto explícito debe estar entre 1 y 65535; también se permite omitirlo.
 
-**Justificación:** mantener configuraciones coherentes y evitar almacenar secretos en las direcciones.
+Rechazamos sistemas nulos, direcciones ausentes o incorrectas, credenciales en la URL, parámetros de consulta y fragmentos. Eliminamos los espacios exteriores.
 
-**Limitación:** las configuraciones se pierden al reiniciar y no se aplican automáticamente a otros módulos. Activar una configuración no inicia una integración funcional.
+**Justificación:** mantener configuraciones coherentes, evitar modificaciones indirectas y no almacenar credenciales en las direcciones.
 
-### Acceso y auditoría
+**Consecuencias:** los datos se pierden al reiniciar el proceso y no se aplican automáticamente a otros módulos.
 
-**Decisión:** reutilizar la autenticación del CDU1 mediante HTTP Basic y la gestión de roles del CDU10.
+### Autenticación y autorización
 
-Exigimos rol `ADMINISTRADOR` y permiso `CONFIGURAR_PARAMETROS`. La consulta de auditoría exige además `CONSULTAR_AUDITORIA`.
+**Decisión:** reutilizar `IAutenticacionService` y `AutenticacionServiceImpl` del CDU1 mediante HTTP Basic, junto con `IRolesService` del CDU10.
 
-- Credenciales incorrectas o ausentes: 401.
+Las operaciones exigen el rol `ADMINISTRADOR` y el permiso `CONFIGURAR_PARAMETROS`. La consulta de auditoría exige además `CONSULTAR_AUDITORIA`.
+
+- Credenciales ausentes o incorrectas: 401.
 - Rol o permisos insuficientes: 403.
 
-Registramos mediante el servicio del CDU11 las operaciones de guardar, cambiar estado y comprobar disponibilidad. Los registros identifican usuario, acción, sistema y resultado, sin incluir contraseñas, cabeceras de autorización ni direcciones.
+**Justificación:** reutilizar los servicios existentes y reservar la configuración de integraciones al administrador.
 
-**Justificación:** reutilizar los servicios existentes y mantener trazabilidad de los cambios.
+Conceder el permiso a otro rol no le permite acceder, porque también comprobamos el rol. Las instancias locales no reciben automáticamente los cambios realizados en otros procesos de roles.
 
-**Limitación:** esta instancia de auditoría es local al proceso de integraciones; no comparte automáticamente registros con el servidor independiente del CDU11. El servidor escucha en la interfaz local; un despliegue remoto requeriría proteger el transporte mediante HTTPS.
+El servidor escucha en `127.0.0.1`. Un despliegue remoto requeriría proteger el transporte mediante HTTPS.
+
+### Auditoría
+
+**Decisión:** reutilizar `ISeguridadService` y `SeguridadServiceImpl` del CDU11 para registrar el guardado, los cambios de estado y las comprobaciones de disponibilidad.
+
+Los registros incluyen usuario, acción, sistema y estado o resultado de la comprobación. No incluyen contraseñas, cabeceras de autorización ni direcciones.
+
+**Justificación:** conservar la trazabilidad de las operaciones sin registrar información sensible innecesaria.
+
+La consulta se realiza mediante `GET /integraciones/auditoria`. Los registros pertenecen a la instancia del servidor de integraciones, se pierden al reiniciar y no se comparten automáticamente con el servidor independiente del CDU11.
 
 ### Comunicación HTTP
 
-**Decisión:** utilizar formularios UTF-8 y el puerto predeterminado `8100`, configurable mediante `integraciones.puerto`.
+**Decisión:** utilizar formularios codificados en UTF-8 y el puerto predeterminado `8100`, configurable mediante `integraciones.puerto`.
 
 | Operación | Método y ruta |
 |---|---|
-| Listar | GET `/integraciones` |
-| Consultar | GET `/integraciones?sistema=...` |
-| Guardar | POST `/integraciones` |
+| Listar configuraciones | GET `/integraciones` |
+| Consultar un sistema | GET `/integraciones?sistema=...` |
+| Guardar configuración | POST `/integraciones` |
 | Cambiar estado | POST `/integraciones/estado` |
 | Comprobar disponibilidad | POST `/integraciones/comprobar` |
 | Consultar auditoría | GET `/integraciones/auditoria` |
 
-Además de 401 y 403, devolvemos 400 ante datos incorrectos, 404 si no existe la ruta o configuración, 405 ante métodos no permitidos, 409 ante estados incompatibles, 413 ante cuerpos superiores a 16 384 bytes, 415 ante formatos incorrectos y 500 ante errores internos.
+**Justificación:** seguir el estilo de comunicación del proyecto y permitir pruebas con servidores locales y puertos automáticos.
 
-Rechazamos parámetros repetidos y añadimos `Cache-Control: no-store`.
+Además de los errores de acceso, devolvemos 400 ante datos incorrectos, 404 si no existe la ruta o configuración, 405 ante métodos no permitidos, 409 ante estados incompatibles, 413 ante cuerpos superiores a 16 384 bytes, 415 ante formatos incorrectos y 500 ante errores internos no previstos.
+
+Rechazamos parámetros repetidos y añadimos `Cache-Control: no-store` a las respuestas.
 
 ### Comprobación de disponibilidad
 
-**Decisión:** enviar HEAD únicamente a configuraciones activas, sin seguir redirecciones ni reenviar credenciales del administrador.
+**Decisión:** enviar una petición HEAD al endpoint de una configuración activa, sin seguir redirecciones ni reenviar las credenciales del administrador.
 
-El tiempo máximo de conexión y petición es de cinco segundos. Una respuesta 200–299 se considera satisfactoria. Los códigos 401/403 indican que el endpoint exige autorización; 405 indica que no permite HEAD. Los fallos de comunicación se devuelven de forma controlada con código 0.
+El tiempo máximo de conexión y petición es de cinco segundos.
+
+| Resultado externo | Interpretación |
+|---|---|
+| 200–299 | Respuesta satisfactoria a HEAD |
+| 401 o 403 | El endpoint responde, pero exige autorización |
+| 405 | El endpoint no admite HEAD; no se confirma su disponibilidad mediante esta operación |
+| Otros códigos | Comprobación no satisfactoria |
+| Fallo de comunicación | Resultado controlado con código 0 |
+
+Una configuración desactivada se rechaza antes de realizar la petición.
 
 **Justificación:** comprobar la respuesta HTTP sin descargar información del sistema externo.
 
-El 200 de nuestra operación indica que se ha obtenido un resultado; la disponibilidad externa se expresa mediante `disponible`, `codigoHttp` y `mensaje`. No certifica compatibilidad de protocolos ni integración funcional.
+El código 200 de nuestra operación indica que se ha obtenido un resultado. La disponibilidad externa se comunica mediante `disponible`, `codigoHttp` y `mensaje`.
 
-### Pantalla y credenciales
+Esta comprobación no certifica compatibilidad de protocolos ni integración funcional con el proveedor.
 
-**Decisión:** ejecutar las peticiones con `SwingWorker`, desactivando los controles durante la operación y recuperándolos al terminar.
+### Pantalla y tratamiento de credenciales
 
-La pantalla valida los campos obligatorios, muestra los resultados en una tabla no editable y permite rellenar el formulario seleccionando una fila.
+**Decisión:** ejecutar las operaciones mediante `SwingWorker`, desactivando los controles durante la petición y recuperándolos al finalizar.
 
-Limpiamos el array y el campo de contraseña, y eliminamos la referencia a la autorización al finalizar. El cliente espera cinco segundos en operaciones normales y diez en la comprobación externa.
+La pantalla comprueba los campos obligatorios y muestra las configuraciones en una tabla no editable. Seleccionar una fila rellena el formulario y Limpiar reinicia los campos y la tabla.
 
-**Justificación:** evitar bloqueos de la interfaz y limitar la conservación de credenciales.
+Limpiamos el array utilizado y el campo de contraseña. Al finalizar la operación, el cliente elimina la referencia a la autorización HTTP Basic.
+
+El cliente espera cinco segundos en las operaciones normales y diez en la comprobación externa, dejando margen para recibir la respuesta del servidor.
+
+**Justificación:** evitar bloqueos de la ventana, impedir operaciones simultáneas desde la pantalla y limitar la conservación de credenciales.
 
 ### Diseño de pruebas
 
-**Decisión:** seleccionar datos mediante clases de equivalencia, valores límite y conjetura de errores.
+**Decisión:** seleccionar los casos mediante clases de equivalencia, valores límite y conjetura de errores.
 
-Comprobamos los cuatro sistemas, HTTP/HTTPS, ambos estados, datos ausentes, direcciones incorrectas, permisos, formularios y fallos de comunicación. Probamos los puertos 1 y 65535 como límites válidos y 0 y 65536 como adyacentes no válidos.
+Comprobamos los cuatro sistemas, HTTP y HTTPS, ambos estados, datos ausentes, direcciones incorrectas, permisos, formularios, respuestas externas y fallos de comunicación.
 
-Cada dato incorrecto se prueba manteniendo válidos los demás.
+Los puertos 1 y 65535 representan los límites válidos; 0 y 65536, los valores adyacentes no válidos. Cada dato incorrecto se prueba manteniendo válidos los demás.
 
-La prueba `guardaCombinacionesPairwise` combina sistema, esquema y estado mediante ocho ejecuciones que cubren todos los pares. El producto completo tendría 16 combinaciones.
+La prueba `guardaCombinacionesPairwise`, de `IntegracionesServiceTest`, combina sistema, esquema y estado:
 
 | Sistema | Esquema | Activa |
 |---|---|---|
@@ -1848,9 +1881,13 @@ La prueba `guardaCombinacionesPairwise` combina sistema, esquema y estado median
 | RIS_PACS | HTTP | No |
 | RIS_PACS | HTTPS | Sí |
 
-Los tests HTTP utilizan servidores locales con puertos automáticos. La pantalla se prueba con un cliente falso. No se requieren sistemas corporativos reales.
+Las ocho ejecuciones cubren todos los pares entre los factores seleccionados, frente a las dieciséis combinaciones del producto completo.
 
-### Resultados y verificación
+**Justificación:** relacionar directamente las reglas, los datos seleccionados y los resultados esperados con sus pruebas.
+
+Los tests HTTP utilizan servidores locales con puertos automáticos. La pantalla se prueba con un cliente falso. Las combinaciones pairwise verifican el almacenamiento de configuraciones; las conexiones se comprueban por separado.
+
+### Resultados y cobertura
 
 | Clase de pruebas | Ejecuciones |
 |---|---:|
@@ -1861,89 +1898,30 @@ Los tests HTTP utilizan servidores locales con puertos automáticos. La pantalla
 | `IntegracionesGUITest` | 12 |
 | **Total** | **134** |
 
-Las pruebas realizadas han terminado correctamente. Tras introducir la interfaz y renombrar la implementación, `mvn clean verify` vuelve a finalizar con `BUILD SUCCESS`.
+Las pruebas realizadas terminan sin fallos, errores ni omisiones. Tras introducir la interfaz y renombrar la implementación, `mvn clean verify` vuelve a finalizar con `BUILD SUCCESS`.
 
-La cobertura se documentará con las cifras del informe JaCoCo generado en esta última ejecución, sustituyendo las anteriores. Se utiliza como comprobación complementaria del diseño de pruebas.
+| Paquete | Líneas cubiertas | Cobertura de líneas | Ramas cubiertas |
+|---|---:|---:|---:|
+| Servidor: `integraciones` | 234/260 | 90 % | 100/111 — 90,1 % |
+| Cliente: `integraciones` | 329/373 | 88,2 % | 136/174 — 78,2 % |
 
-### Trazabilidad y uso de IA
+Utilizamos la cobertura como comprobación complementaria del diseño de pruebas. Los resultados y las capturas se recogen en la wiki de la iteración 22.
 
-- Rama: `feature/cdu22-integraciones`.
-- [PR #109 — Configuración de integraciones](https://github.com/SheilaCS/ISO2-2026-C201/pull/109).
-- Las correcciones de la revisión se incorporan a la misma rama y PR.
+### Trazabilidad
 
-Hemos utilizado IA como apoyo para generar las clases, los tests. Mateo ha incorporado los cambios, ejecutado las pruebas y comprobado la construcción completa y los informes de cobertura.
+- **Rama de desarrollo:** `feature/cdu22-integraciones`.
+- [PR #109 — Implementación inicial de configuración y pruebas](https://github.com/SheilaCS/ISO2-2026-C201/pull/109).
+- [PR #111 — Separación de la interfaz y la implementación](https://github.com/SheilaCS/ISO2-2026-C201/pull/111).
+- [Wiki de la iteración 22](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-22).
 
-La aprobación y la integración se acreditan mediante el historial de la PR.
+Ambas PR están integradas en `develop`. La corrección del servicio se incorporó mediante el commit `199b768`.
 
-## Corrección de la revisión — Autenticación de citas, agendas y Mis citas, y datos de demostración de la lista de espera
+Las versiones de los módulos y la release de destino se mantienen en el seguimiento de la planificación y de la wiki.
 
-### Alcance
+### Uso de IA y comprobación realizada
 
-Responde a dos observaciones de la revisión de la v1.0.0:
+Hemos utilizado IA para generar propuestas de las clases, los tests y la documentación, y como apoyo en la preparación de los diagramas.
 
-- **Los servidores de citas (CDU3), agendas (CDU6) y Mis citas (CDU9) no pedían credenciales.** Cualquiera que conociera la URL podía consultar o modificar citas y horarios. En Mis citas el servidor se fiaba del `idPaciente` de la petición, de modo que un paciente podía ver o cancelar las citas de otro.
-- **La lista de espera (CDU15) arrancaba siempre vacía**, por lo que no se podía probar la asignación de citas sin crear antes los datos a mano.
+Mateo ha incorporado el código y las correcciones, elaborado los diagramas, ejecutado las pruebas de servidor y cliente y comprobado la construcción completa y los informes JaCoCo.
 
-### Autenticación de los servidores
-
-**Decisión:** los tres servidores exigen credenciales Basic con el mismo mecanismo que ya usan solicitudes, lista de espera e historial (`IAutenticacionService`). Responden 401 si faltan o son incorrectas y 403 si el rol no tiene acceso. Se añade `AutenticacionBasic`, una utilidad común que lee la cabecera `Authorization` y comprueba el acceso, para no repetir el código en cada servidor.
-
-| Servidor | Rol | Acceso |
-|---|---|---|
-| Citas y agendas | ADMINISTRATIVO | consultar y modificar |
-| Citas y agendas | MEDICO | solo consultar (peticiones GET) |
-| Citas y agendas | resto de roles | 403 |
-| Mis citas | PACIENTE | solo las citas del paciente asociado a su usuario |
-| Mis citas | MEDICO | solo consultar (`GET /miscitas/consultar`) |
-| Mis citas | resto de roles | 403 |
-
-**Mis citas.** El paciente asociado al usuario se obtiene de `IVinculoPaciente`, el mismo vínculo que usa el historial (CDU12). El servidor sigue recibiendo `idPaciente` en la petición, pero lo compara con el del usuario: si no coincide responde 403 («Solo puedes acceder a tus propias citas.») y si el usuario no tiene paciente asociado, también 403. Un `idPaciente` ausente o no numérico sigue devolviendo 400.
-
-**Por qué el médico puede consultar.** El médico necesita ver las citas de sus pacientes, y los servidores de notificaciones, historial y encuestas ya se conectaban con una cuenta de médico. Limitar al médico a las peticiones de lectura evita cambiar su configuración y no le permite modificar nada.
-
-### Llamadas entre servidores
-
-**Decisión:** los servidores que consultan o modifican citas y agendas por su cuenta (lista de espera al asignar, Mis citas, estadísticas, estado de solicitudes, informes operativos y realización de pruebas) envían las credenciales de una **cuenta de servicio**, definida en `CredencialesServicio`. Por defecto es el usuario administrativo de demostración; se puede cambiar con las propiedades del sistema `servicio.usuario` y `servicio.clave`. El historial y las notificaciones siguen usando su propia cuenta de médico, que basta para consultar. El servidor de encuestas envía su cuenta de servicio a Mis citas.
-
-**Limitación conocida.** Las credenciales de demostración están en el código como valor por defecto, igual que en el resto del proyecto (`medico.demo`, clave `demo`). En un sistema real irían en un almacén de secretos y no en el código; se considera fuera del alcance de esta versión.
-
-### Clientes y pantallas
-
-`MisCitasHttpClient`, `CitasHttpClient` y `AgendasHttpClient` incorporan `setCredenciales(usuario, clave)`, igual que `SolicitudHttpClient`, y envían la cabecera `Authorization` solo si hay usuario. Las pantallas de Mis citas, Citas y Agendas añaden los campos **Usuario** y **Contraseña** y se los pasan al cliente antes de cada operación. Si no se escriben, el servidor responde 401 y la pantalla muestra el mensaje.
-
-### Datos de demostración de la lista de espera
-
-**Decisión:** el servidor de la lista de espera puede arrancar con datos de ejemplo mediante la propiedad `-Dlistaespera.demo=true`: cuatro solicitudes (una ordinaria, una preferente y dos urgentes) y huecos de agenda de los médicos 1 y 2 para los tres días siguientes. Sin la propiedad el comportamiento no cambia y las pruebas automáticas siguen partiendo de una lista vacía. Los datos de ejemplo viven en el mismo almacén en memoria que los nuevos, por lo que lo que se añada después aparece junto a ellos; al reiniciar el servidor se pierde todo.
-
-### Diseño de pruebas
-
-- **Mis citas:** las pruebas existentes pasan a identificarse como el paciente cuyo `idPaciente` envían, y se añaden pruebas de acceso: sin credenciales, credenciales incorrectas o mal formadas (401), paciente que consulta, confirma, cambia o cancela citas ajenas (403), paciente sin vínculo (403), médico que consulta (200) y que modifica (403), administrativo y administrador (403) y datos incorrectos con sesión válida (400).
-- **Citas y agendas:** nuevas clases `GestionCitasHttpServerAccesoTest` y `GestionAgendasHttpServerAccesoTest` con los casos 401 (sin credenciales y credenciales incorrectas), 200 (administrativo), consulta sí y modificación no (médico) y 403 (paciente y administrador). Las pruebas existentes envían la cuenta de servicio.
-- **Cuenta de servicio:** se comprueba el valor por defecto y el cambio mediante las propiedades del sistema.
-- **Clientes y pantallas:** se comprueba que la cabecera solo se envía con credenciales, que se envía en las consultas y en las operaciones POST y que las pantallas pasan el usuario y la contraseña escritos.
-- **Servidor de encuestas:** se comprueba que su consulta a Mis citas lleva la cuenta de servicio.
-
-### Resultados y verificación
-
-`mvn clean verify` sobre la rama `hotfix/autenticacion-servidores` (6/12/2026): **BUILD SUCCESS**.
-
-- Servidor: 1315 pruebas, 0 fallos, 0 errores (1293 antes de este cambio).
-- Cliente: 907 pruebas, 0 fallos, 0 errores (889 antes de este cambio).
-- JaCoCo: `All coverage checks have been met` en servidor y cliente.
-
-### Trazabilidad y uso de IA
-
-- Autenticación de citas, agendas y Mis citas: rama `hotfix/autenticacion-servidores`, pull request #120 (hallazgos H-01 y H-02).
-- Datos de demostración de la lista de espera: rama `hotfix/lista-espera-demo`, pull request #119.
-- Hemos utilizado IA como apoyo para escribir el código y las pruebas. La ejecución de `mvn clean verify`, la revisión y la integración las hace el equipo.
-
-
-### Corrección del nombre de las ramas de corrección (7/12/2026)
-
-**Error:** al crear las ramas de corrección de las pruebas pairwise, de los puertos, de la autenticación y de otros ajustes posteriores a la v1.0.0, usamos el prefijo `hotfix/`. Fue un error nuestro. Según el plan de gestión de la configuración, una rama `hotfix` se crea desde `main` (desde la etiqueta de una versión publicada) y se integra de nuevo en `main`. Nuestras ramas salían de `develop` y se integraron en `develop`, por lo que debían llamarse `bugfix/`.
-
-**Decisión:** renombrar las nueve ramas a `bugfix/arreglar-test`, `bugfix/autenticacion-servidores`, `bugfix/cdu13-interfaz-notificaciones`, `bugfix/lista-espera-demo`, `bugfix/puerto-cdu19`, `bugfix/tests-pairwise`, `bugfix/tests-pairwise-cdu01`, `bugfix/tests-pairwise-cdu10` y `bugfix/tests-pairwise-cdu16`. El contenido y los commits no cambian. Las pull requests #99, #101, #102, #106, #107, #115, #118, #119 y #120 conservan en su historial el nombre antiguo, porque GitHub no lo modifica en las PR ya integradas.
-
-**Justificación:** que el nombre de cada rama refleje de dónde sale y adónde se integra, tal y como describe el plan de gestión de la configuración.
-
-**Criterio a partir de ahora:** `bugfix/*` sale de `develop` y vuelve a `develop`; `hotfix/*` sale de `main`, desde la etiqueta publicada, y vuelve a `main`. En la wiki se han actualizado las menciones a estas ramas (Planificación, Evaluación de calidad, Gestión de configuración, Decisiones y las iteraciones 1 y 16).
+La revisión y la integración del código quedan acreditadas mediante el historial de las PR.
