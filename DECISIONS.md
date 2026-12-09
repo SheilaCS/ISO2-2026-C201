@@ -13,6 +13,8 @@
 
 **Decisión:** usar un único repositorio con la estructura Maven.
 
+**Ampliación (09/12/2026):** la estructura pasó a tener tres módulos (`comun`, `servidor` y `cliente`). Ver «Revisión de la profesora: módulo común y separación cliente-servidor».
+
 ### Uso de Copilot en el repositorio.
 Se han llevado a cabo dos commits con la colaboración de Copilot en la rama feature/estructura-maven al implementar el pom.xml padre. Está rama se desarrollo durante una sesión de prácticas y se utilizó la ayuda del agente de Copilot para generar una propuesta válida del mensaje del propio commit. El resto de la implementación de la rama mencionada se hizo manualmente por los miembros del equipo de desarrollo. 
 
@@ -34,7 +36,7 @@ El servidor ofrece `IAutenticacionService`, implementada por `AutenticacionServi
 
 **Justificación:** separar la presentación de la autenticación y permitir probar el adaptador mediante una implementación falsa del servicio.
 
-En esta versión, la comunicación consiste en llamadas Java locales dentro del mismo proceso. La conexión HTTP definida en la arquitectura del proyecto queda pendiente de adaptación para CDU1.
+**Cambio posterior (09/12/2026):** la conexión HTTP pasó a implementarse. `LoginGUI` usa ahora `ServicioAutenticacionHttp`, que consulta al servidor de autenticación (`AutenticacionHttpHandler`, puerto 8101) en lugar de llamar a `AutenticacionServiceImpl` dentro del mismo proceso ([PR #128](https://github.com/SheilaCS/ISO2-2026-C201/pull/128)). El adaptador `ServicioAutenticacionServidor` se conserva con sus pruebas.
 
 ### Respuesta de autenticación
 
@@ -1936,3 +1938,31 @@ Hemos utilizado IA para generar propuestas de las clases, los tests y la documen
 Mateo ha incorporado el código y las correcciones, elaborado los diagramas, ejecutado las pruebas de servidor y cliente y comprobado la construcción completa y los informes JaCoCo.
 
 La revisión y la integración del código quedan acreditadas mediante el historial de las PR.
+
+## Revisión de la profesora: módulo común y separación cliente-servidor
+
+**Fecha:** 09/12/2026 · **Versión:** v1.1.0
+
+**Contexto:** en la revisión del proyecto, la profesora señaló que el cliente solo debe comunicarse con el servidor mediante HTTP y que hacía falta un módulo común con lo que comparten ambos. Hasta entonces el módulo `cliente` dependía del módulo `servidor` y `LoginGUI` llamaba al servicio de autenticación dentro del mismo proceso.
+
+**Decisión:** crear el módulo Maven `comun` con las clases que comparten cliente y servidor (`Rol`, `Sesion`, `IAutenticacionService`, `Permiso` y `Prioridad`), moviéndolas con `git mv` y sin cambiar sus paquetes, de modo que no cambió ningún `import` de los casos de uso. El módulo `cliente` deja de depender de `servidor`, salvo en el ámbito de pruebas (`test`). Además, el inicio de sesión (CDU1) pasa a funcionar por HTTP: `AutenticacionHttpHandler` en el servidor (`POST /autenticacion/login`, HTTP Basic, puerto 8101) y `ServicioAutenticacionHttp` en el cliente, que usa `LoginGUI`.
+
+**Alternativas descartadas:** mover todas las clases comunes de los 22 casos de uso al módulo `comun` (cambio demasiado grande para el tiempo disponible antes de la entrega) y dejar solo el diagrama de componentes sin tocar el código (no cumplía la separación pedida).
+
+**Justificación:** cumplir la separación cliente-servidor con el cambio mínimo que la hace real y comprobable, sin reescribir los casos de uso ya entregados.
+
+**Consecuencias:** al arrancar, el servidor necesita `servidor/target/classes` y `comun/target/classes`, y las pantallas necesitan `cliente/target/classes` y `comun/target/classes`. El puerto 8101 queda reservado para la autenticación (el siguiente libre es el 8102). La estructura del proyecto pasa a tener tres módulos y los jar de la v1.1.0 serán `comun`, `servidor` y `cliente`.
+
+### Pruebas
+
+Se añadieron 7 pruebas para `AutenticacionHttpHandler` y 5 para `ServicioAutenticacionHttp`. `mvn clean verify` termina con `BUILD SUCCESS`: 1411 pruebas en el servidor y 957 en el cliente, sin fallos.
+
+### Uso de IA y comprobación realizada
+
+Hemos utilizado IA para proponer la estructura del módulo, el código del endpoint y del cliente HTTP, y sus pruebas. Sheila ha aplicado los cambios, ejecutado la construcción y comprobado manualmente el inicio de sesión. La revisión y la integración quedan acreditadas mediante el historial de la PR.
+
+### Trazabilidad
+
+- **Rama:** `bugfix/modulo-comun`.
+- [PR #128 — Crear módulo comun y login por HTTP](https://github.com/SheilaCS/ISO2-2026-C201/pull/128).
+- [Wiki de la iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-01).
