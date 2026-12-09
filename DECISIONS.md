@@ -366,6 +366,27 @@ Mateo implementó el servidor y sus pruebas, y Tomás el cliente. Juan Manuel y 
 
 **Justificación:** dejar evidencia homogénea de RNF-SEG-02, RNF-SEG-04 y, en las acciones de modificación, RNF-SEG-05. Aplicado en las iteraciones 1 y 4; la plantilla de la iteración 7 ya lo incluye.
 
+### Casos de prueba con clases de equivalencia y pairwise
+
+**Decisión:** ampliamos las pruebas de `altaPaciente` y `modificarPaciente` combinando por pares los valores válidos seleccionados. Mantenemos en `PacientesServiceImplTest` las comprobaciones de datos inválidos, CIP duplicado y operaciones sobre pacientes inactivos.
+
+| Operación | Factores combinados | Combinaciones completas | Casos pairwise |
+|---|---|---:|---:|
+| `altaPaciente` | CIP, nombre, apellidos y fecha de nacimiento | 16 | 5 |
+| `modificarPaciente` | Nombre, apellidos y fecha de nacimiento | 8 | 4 |
+
+**Justificación:** cubrimos todos los pares de valores seleccionados y comprobamos que los datos devueltos también se recuperan del repositorio. En el alta verificamos la normalización del CIP y el estado activo. En la modificación comprobamos que se conservan el UUID y el CIP originales.
+
+**Resultado:** ejecutamos los 9 casos de `PacientesServiceImplPairwiseTest` y todos se superaron. La ampliación se preparó en `bugfix/tests-pairwise-cdu04`. Las clases de equivalencia y las matrices de casos están en la wiki, en el apartado «Pruebas» de la iteración 4.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** dejamos constancia del apoyo de IA en la implementación inicial del servidor, que ya se recoge en la wiki. Para la ampliación, utilizamos ChatGPT y Claude como ayuda para revisar las validaciones del servicio, proponer la matriz pairwise y redactar la clase parametrizada.
+
+**Comprobación:** incorporamos la clase en nuestra rama, ejecutamos los nueve casos y comprobamos el resultado. Contrastamos las tablas con las combinaciones de la clase y con los resultados esperados del servicio.
+
+**Justificación:** dejamos constancia de las aportaciones del asistente y de las comprobaciones que realizamos como equipo.
+
 ### Trazabilidad
 
 - [Issue #13 — Iteración 4](https://github.com/SheilaCS/ISO2-2026-C201/issues/13).
@@ -374,9 +395,9 @@ Mateo implementó el servidor y sus pruebas, y Tomás el cliente. Juan Manuel y 
 - [Documentación de la iteración 4](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteración-04).
 - [PR #59 — Decisiones de la iteración 4](https://github.com/SheilaCS/ISO2-2026-C201/pull/59).
 - [PR #62 — Pruebas de acceso no autorizado](https://github.com/SheilaCS/ISO2-2026-C201/pull/62).
+- [PR #133 — Pruebas pairwise de gestión de pacientes](https://github.com/SheilaCS/ISO2-2026-C201/pull/133).
 
 La aprobación y la integración de cada cambio se acreditan mediante el historial de su pull request.
-
 
 ## Iteración 5 — CDU5: Configurar parámetros del sistema (RF17)
 
@@ -535,12 +556,32 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 **Observación de revisión:** se detectó que una cita cancelada podía registrarse como realizada; su corrección debe verificarse antes de considerar resuelta esta observación.
 
+### Casos de prueba con clases de equivalencia y pairwise
+
+**Decisión:** ampliamos las pruebas de `registrarRealizacion` combinando por pares la fecha de realización (hoy o ayer), la presencia de observaciones y la presencia de una incidencia. Utilizamos identificadores fijos y un servicio sin registros previos en cada caso. Probamos el rechazo de los dos textos vacíos en `RealizacionServiceImplTest`.
+
+| Operación | Factores combinados | Combinaciones válidas completas | Casos pairwise |
+|---|---|---:|---:|
+| `registrarRealizacion` | Fecha, observaciones e incidencia | 6 | 5 |
+
+**Justificación:** los cinco casos cubren todos los pares compatibles con la regla que exige al menos uno de los dos textos. En cada caso comprobamos la generación del UUID, la conservación de los identificadores y la fecha, el recorte de espacios y el estado esperado. También verificamos que el registro se recupera mediante la consulta por cita y el listado.
+
+**Resultado:** ejecutamos los 5 casos de `RealizacionServiceImplPairwiseTest` y todos se superaron. La ampliación se preparó en `bugfix/tests-pairwise-cdu07`. Las clases de equivalencia y la matriz de casos están en la wiki, en el apartado «Pruebas» de la iteración 7.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** utilizamos ChatGPT y Claude como ayuda para revisar las validaciones de `RealizacionServiceImpl`, identificar las combinaciones permitidas, redactar la prueba parametrizada y preparar las tablas de la wiki.
+
+**Comprobación:** incorporamos la clase en nuestra rama, ejecutamos los cinco casos y comprobamos el resultado. Contrastamos los estados esperados y la regla que exige observaciones o incidencia con el comportamiento del servicio.
+
+**Justificación:** dejamos constancia del apoyo recibido en el diseño y la documentación de las pruebas, así como de la verificación que realizamos como equipo.
+
 ### Trazabilidad
 
 - [Issue #16 — Iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/issues/16).
 - [PR #67](https://github.com/SheilaCS/ISO2-2026-C201/pull/67).
 - [Wiki de la iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-07).
-
+- [PR #134 — Pruebas pairwise de realización e incidencias](https://github.com/SheilaCS/ISO2-2026-C201/pull/134).
 
 ## Iteración 8 — CDU8: Crear y consultar informes e imágenes (RF09)
 
