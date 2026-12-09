@@ -965,6 +965,18 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Corrección de la estructura (06/12/2026):** la implementación inicial no tenía interfaz y el servidor HTTP dependía de la clase concreta `NotificacionesService`. Se añade `INotificacionesService` y la clase pasa a llamarse `NotificacionesServiceImpl`. No cambia la lógica ni el resultado de las pruebas.
 
+### Uso de la inteligencia artificial
+
+**Fecha:** 09/12/2026
+
+**Decisión:** dejar constancia de qué partes de la Iteración 13 se han hecho con ayuda de un asistente de IA:
+
+- **Código y pruebas:** el código del servidor y del cliente y sus pruebas (PR #89) se generaron con ayuda de un asistente de IA. Mateo Bretaño revisó la organización de las clases, el contrato HTTP y las comprobaciones de acceso, los incorporó al proyecto, ejecutó `mvn clean verify` y comprobó la cobertura con JaCoCo. Sheila revisó y aprobó la PR.
+- **Corrección de la estructura (PR #118):** en la revisión del proyecto se detectó que el servidor HTTP dependía de la clase concreta. Juan Manuel Ferrero decidió separar `INotificacionesService` de `NotificacionesServiceImpl` y usó un asistente de IA (Claude) para localizar todos los usos de la clase. Él aplicó los cambios en el código y las pruebas, ejecutó `mvn clean verify` y comprobó que el número de pruebas y la cobertura no cambiaban.
+- **Diagramas y wiki:** Juan Manuel hizo el análisis textual y los diagramas en Visual Paradigm. Los de diseño y secuencia se obtuvieron por ingeniería inversa de una copia simplificada del código, preparada con ayuda de la IA, y él los revisó contra el código. Tras la PR #118, el diagrama de clases de diseño del servidor se actualizó con ayuda de la IA y él actualizó el de secuencia. La página de la wiki se redactó con ayuda de la IA siguiendo el modelo de las demás iteraciones del trío.
+
+**Justificación:** el profesorado pidió indicar en cada iteración qué partes se han hecho con IA y cuáles ha realizado o supervisado el equipo.
+
 ### Trazabilidad
 - [Issue #22 — Entregar Iteración 13](https://github.com/SheilaCS/ISO2-2026-C201/issues/22)
 - [PR #89](https://github.com/SheilaCS/ISO2-2026-C201/pull/89): implementación, revisada y aprobada por Sheila el 30/11.
