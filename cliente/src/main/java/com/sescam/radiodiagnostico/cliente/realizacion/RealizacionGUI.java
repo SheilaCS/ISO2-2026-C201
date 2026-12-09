@@ -1,13 +1,26 @@
 package com.sescam.radiodiagnostico.cliente.realizacion;
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableModel;
 
 public class RealizacionGUI extends JFrame {
 
@@ -223,5 +236,8 @@ public class RealizacionGUI extends JFrame {
     @FunctionalInterface
     private interface OperacionHttp {
         String ejecutar() throws Exception;
+    }
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new RealizacionGUI().setVisible(true));
     }
 }

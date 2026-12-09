@@ -1,6 +1,5 @@
 package com.sescam.radiodiagnostico.realizacion;
 
-import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,10 +9,14 @@ import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
+
 public class ProveedorRealizacionHttp implements IRealizacionProveedor {
 
     private static final Pattern PATRON_SOLICITUD =
             Pattern.compile("(?i)(?:idSolicitud|solicitud)\\s*[:=]?\\s*(\\d+)");
+    private static final Pattern PATRON_CANCELADA =
+            Pattern.compile("(?i)estado\\s*[:=]?\\s*cancelada\\b");
 
     private final String urlBaseCitas;
     private final HttpClient httpClient;
@@ -48,6 +51,12 @@ public class ProveedorRealizacionHttp implements IRealizacionProveedor {
             return Integer.parseInt(matcher.group(1)) == idSolicitud;
         }
         return false;
+    }
+
+    @Override
+    public boolean citaCancelada(int idCita) {
+        String cuerpo = consultarCita(idCita);
+        return cuerpo != null && PATRON_CANCELADA.matcher(cuerpo).find();
     }
 
     private String consultarCita(int idCita) {

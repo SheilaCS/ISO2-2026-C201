@@ -532,7 +532,7 @@ Las realizaciones se representan mediante el record `RealizacionPrueba` y se alm
 
 ### Reglas de negocio
 
-**Decisión:** exigir identificadores positivos, fecha no futura y al menos observaciones o una incidencia. Comprobar que la cita existe, corresponde a la solicitud y no tiene otra realización registrada.
+**Decisión:** exigir identificadores positivos, fecha no futura y al menos observaciones o una incidencia. Comprobar que la cita existe, corresponde a la solicitud, no está cancelada y no tiene otra realización registrada.
 
 El estado será `REALIZADA` o `REALIZADA_CON_INCIDENCIA`, según exista una incidencia.
 
@@ -554,7 +554,15 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 **Resultados documentados:** 14 pruebas del servidor y 6 del cliente superadas. Cobertura de líneas del 88,73 % en el servidor y del 92,19 % en el cliente.
 
-**Observación de revisión:** se detectó que una cita cancelada podía registrarse como realizada; su corrección debe verificarse antes de considerar resuelta esta observación.
+**Observación de revisión:** se detectó que una cita cancelada podía registrarse como realizada. Está resuelta con la corrección del 10/12/2026.
+
+### Corrección de las citas canceladas y de la apertura de la pantalla
+
+**Fecha:** 10/12/2026
+
+**Decisión:** el proveedor HTTP lee el estado de la cita en la respuesta del servidor de citas, y el servicio rechaza el registro si la cita está `CANCELADA`. El servidor responde 409 y no guarda ningún dato. Además, añadimos el método `main` a `RealizacionGUI`, que no lo tenía y no podía abrirse como el resto de pantallas.
+
+**Justificación:** lo detectamos al probar el sistema completo antes de la liberación. Al registrar la realización de una cita cancelada, el servidor la guardaba. Lo comprueban `RealizacionServiceImplTest` (cita cancelada rechazada sin guardar datos), `ProveedorRealizacionHttpTest` (lectura del estado de la cita) y `RealizacionGUITest` (el método `main` abre la pantalla). La corrección se preparó en la rama `bugfix/cdu07-cita-cancelada`.
 
 ### Casos de prueba con clases de equivalencia y pairwise
 
@@ -576,12 +584,15 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 **Justificación:** dejamos constancia del apoyo recibido en el diseño y la documentación de las pruebas, así como de la verificación que realizamos como equipo.
 
+**Corrección del 10/12/2026:** Claude ayudó a localizar el fallo de las citas canceladas durante la prueba completa del sistema y proporcionó el código del cambio y de sus pruebas. Juan Manuel lo incorporó, corrigió un fallo en una de las pruebas y ejecutó todas las pruebas.
+
 ### Trazabilidad
 
 - [Issue #16 — Iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/issues/16).
 - [PR #67](https://github.com/SheilaCS/ISO2-2026-C201/pull/67).
 - [Wiki de la iteración 7](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-07).
 - [PR #134 — Pruebas pairwise de realización e incidencias](https://github.com/SheilaCS/ISO2-2026-C201/pull/134).
+- Rama `bugfix/cdu07-cita-cancelada`: rechazo de citas canceladas y método `main` de la pantalla.
 
 ## Iteración 8 — CDU8: Crear y consultar informes e imágenes (RF09)
 

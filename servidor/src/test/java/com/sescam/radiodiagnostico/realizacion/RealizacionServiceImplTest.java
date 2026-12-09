@@ -1,12 +1,15 @@
 package com.sescam.radiodiagnostico.realizacion;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 @DisplayName("Servicio de realizacion de pruebas (CDU7)")
 class RealizacionServiceImplTest {
@@ -71,6 +74,35 @@ class RealizacionServiceImplTest {
                         () -> servicio.registrarRealizacion(1, 1, LocalDate.now(), "Duplicada", "")),
                 () -> assertThrows(IllegalArgumentException.class,
                         () -> servicio.consultarPorCita(0))
+        );
+    }
+    
+    @Test
+    @DisplayName("Rechaza registrar una cita cancelada sin guardar ningun dato")
+    void rechazaCitaCanceladaSinGuardarDatos() {
+        // Preparar
+        IRealizacionProveedor proveedor = new IRealizacionProveedor() {
+            @Override
+            public boolean existeCita(int idCita) {
+                return true;
+            }
+
+            @Override
+            public boolean citaCancelada(int idCita) {
+                return idCita == 30;
+            }
+        };
+        RealizacionServiceImpl servicio = new RealizacionServiceImpl(proveedor);
+
+        // Ejecutar
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> servicio.registrarRealizacion(30, 3, LocalDate.now(), "OK", ""));
+
+        // Comprobar
+        assertAll(
+                () -> assertTrue(error.getMessage().contains("cancelada")),
+                () -> assertTrue(servicio.consultarPorCita(30).isEmpty()),
+                () -> assertTrue(servicio.listarRealizaciones().isEmpty())
         );
     }
 }

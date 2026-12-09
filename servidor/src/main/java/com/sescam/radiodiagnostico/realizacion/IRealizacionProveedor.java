@@ -7,4 +7,8 @@ public interface IRealizacionProveedor {
     default boolean correspondeCitaASolicitud(int idCita, int idSolicitud) {
         return true;
     }
+    
+    default boolean citaCancelada(int idCita) {
+        return false;
+    }
 }
