@@ -721,9 +721,20 @@ Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMIN
 | `cambiarRol` | 16 | 8 | 6 | 14 |
 | `concederPermiso` / `retirarPermiso` | 16 | 8 | 3 | 11 |
 
-Las pruebas existentes cubrían los casos de error, pero no las combinaciones válidas. Se corrige en la rama `hotfix/tests-pairwise-cdu10`, que **solo añade pruebas** (`RolesServiceImplPairwiseTest`, 25 casos parametrizados) y no modifica el código de producción.
+Las pruebas existentes cubrían los casos de error, pero no las combinaciones válidas. Se corrige en la rama `bugfix/tests-pairwise-cdu10`, que **solo añade pruebas** (`RolesServiceImplPairwiseTest`, 25 casos parametrizados) y no modifica el código de producción.
 
 **Resultado:** 25 pruebas nuevas superadas. Las tablas de clases de equivalencia y de casos están en la wiki, página «Iteración 10».
+
+### Uso de la inteligencia artificial
+
+**Fecha:** 09/12/2026
+
+**Decisión:** dejar constancia de qué partes de la Iteración 10 se han hecho con un asistente de IA (Claude):
+
+- **Documentación:** los diagramas de análisis, diseño y secuencia se generaron en PlantUML con IA a partir del código del CDU10, y la wiki «Iteración 10» se redactó con su ayuda siguiendo el modelo de la Iteración 9. El integrante del equipo revisó los diagramas contra el código, hizo el análisis textual en Visual Paradigm, ejecutó las pruebas y comprobó los resultados.
+- **Código y pruebas:** el código de producción y las pruebas del CDU10 (servidor, cliente y las pruebas pairwise de la rama `bugfix/tests-pairwise-cdu10`) se generaron con IA a partir de las interfaces y las convenciones del CDU1 y del resto de iteraciones. El autor del código, Juan Manuel Ferrero, definió el alcance y las reglas de negocio (no cambiar el propio rol, conservar al menos un administrador y no retirar `GESTIONAR_ROLES` al administrador), revisó cada clase, ejecutó las pruebas y `mvn clean verify` y registró las decisiones de la iteración.
+
+**Justificación:** el profesorado pidió indicar en cada iteración qué partes se han hecho con IA y cuáles ha realizado o supervisado el equipo.
 
 ### Trazabilidad
 
@@ -1141,7 +1152,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 En `prescribir` se combinan la prioridad, la fecha de la primera revisión, los meses entre revisiones y el número de revisiones, con tres valores válidos cada uno (los dos límites y uno intermedio), mediante la matriz ortogonal L9(3^4). En `generarPendientes` se combinan el médico (el que prescribió u otro), las revisiones pendientes (sí o no) y el servidor de solicitudes (disponible o caído) mediante la matriz L4(2^3). Los casos de error son los de las pruebas existentes de `SeguimientosServiceImplTest`, que prueban un valor no válido cada vez: `S3` a `S9`, `S11` y `S14` en `prescribir`, y `S19` y `S20` en `generarPendientes`.
 
-Las pruebas existentes cubrían los casos de error y los valores límite, pero no todas las combinaciones válidas pairwise. La PR #98 del CDU16 ya estaba integrada en `develop`, así que se corrige en la rama `hotfix/tests-pairwise-cdu16`, que **solo añade pruebas** (`SeguimientosServiceImplPairwiseTest`, 13 casos parametrizados) y no modifica el código de producción.
+Las pruebas existentes cubrían los casos de error y los valores límite, pero no todas las combinaciones válidas pairwise. La PR #98 del CDU16 ya estaba integrada en `develop`, así que se corrige en la rama `bugfix/tests-pairwise-cdu16`, que **solo añade pruebas** (`SeguimientosServiceImplPairwiseTest`, 13 casos parametrizados) y no modifica el código de producción.
 
 **Resultado:** 13 pruebas nuevas superadas. El CDU16 pasa a tener 158 pruebas: 121 del servidor y 37 del cliente. Las tablas de clases de equivalencia y de casos pairwise están en la wiki, página «Iteración 16».
 
