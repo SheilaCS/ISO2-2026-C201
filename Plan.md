@@ -4,7 +4,7 @@
 > pedir ayuda a una herramienta de IA con un método común. Recoge las convenciones que ya seguimos en las
 > iteraciones 1 a 22 y las normas que aplicamos a partir de ahora.
 >
-> **Versión:** 1.0 · **Fecha:** 07/12/2026 · **Equipo:** C201 · **Proyecto:** Sistema Integral de Gestión de
+> **Versión:** 1.1 · **Fecha:** 09/12/2026 · **Equipo:** C201 · **Proyecto:** Sistema Integral de Gestión de
 > Radiodiagnóstico e Imagen Médica (SESCAM).
 
 ## 1. Objetivo y alcance
@@ -26,9 +26,11 @@ Maven multimódulo con Java 17.
 
 ```text
 radiodiagnostico/            POM padre
+├── comun/                   tipos compartidos entre cliente y servidor
 ├── servidor/                lógica, servidores HTTP y acceso a los datos de otros casos de uso
 └── cliente/                 pantallas Swing, clientes HTTP y validaciones
 ```
+El módulo `comun` contiene solo lo que comparten cliente y servidor (`Rol`, `Sesion`, `Permiso`, `Prioridad` e `IAutenticacionService`), en el mismo paquete que tenían. **El cliente no importa clases del servidor**: usa `comun` y habla con el servidor solo por HTTP. Si algo nuevo lo necesitan los dos, va en `comun`.
 
 Cada caso de uso (CDU) tiene **un paquete propio** en cada módulo:
 
@@ -109,7 +111,8 @@ CDU17 coincidió el 8096 y hubo que cambiar uno.
 | 8087 | `seguridad` | 8098 | `estadisticas` |
 | 8088 | `historial` | 8099 | `estadisticasglobales` |
 | 8089 | `listaespera` | 8100 | `integraciones` |
-| 8090 | `encuestas` | **8101** | **siguiente libre** |
+| 8090 | `encuestas` | 8101 | `autenticacion` |
+| 8102 | **siguiente libre** | | |
 
 ### 3.4 Cliente
 
@@ -118,6 +121,7 @@ CDU17 coincidió el 8096 y hubo que cambiar uno.
 - Los errores se muestran en un diálogo con el mensaje del servidor.
 - La contraseña se borra del campo tras cada consulta.
 - Las fechas se escriben `AAAA-MM-DD`.
+- No se importan clases del servidor (por ejemplo, `...autenticacion.AutenticacionServiceImpl`): el cliente se comunica por HTTP y solo comparte tipos mediante el módulo `comun`.
 
 ## 4. Pruebas
 
@@ -169,8 +173,7 @@ mvn clean verify
 ```
 
 - Debe terminar con `BUILD SUCCESS`, sin fallos, errores ni pruebas omitidas.
-- JaCoCo exige un mínimo del 75 % de líneas cubiertas. El resultado esperado es
-  `All coverage checks have been met`.
+- JaCoCo comprueba un mínimo del 75 % de líneas cubiertas, pero no detiene la construcción (`haltOnFailure=false`): hay que mirar el informe `*/target/site/jacoco/` y corregirlo.
 - La integración continua (`.github/workflows/maven.yml`) ejecuta `xvfb-run -a mvn -B verify` en cada push y
   en cada pull request a `main` y `develop`.
 - Si una prueba falla, se corrige el código o la prueba. **No se desactiva ni se borra para que pase.**
@@ -213,6 +216,8 @@ de la salida real de Maven y de GitHub, no se estiman.
 | `release/X.Y.Z` | `develop` | `main` | Preparar una entrega. |
 | `hotfix/nombre` | `main` (desde la etiqueta) | `main` y después `develop` | Corrección urgente de una versión publicada. |
 
+**No se editan ficheros desde la web de GitHub.** Las ramas `*-patch-N` que crea el editor de la web no siguen Git Flow. Los cambios se hacen en una rama con el nombre del tipo que corresponda, desde `develop`, y con una pull request. Las ramas de este tipo que ya existen se crearon para editar o subir documentos desde la web, antes de fijar esta norma.
+
 **Lección aprendida:** creamos nueve ramas con el prefijo `hotfix/` que salían de `develop`. Eran `bugfix/` y
 se renombraron el 07/12/2026 (ver `DECISIONS.md`). Se decide por el origen y el destino de la rama, no por su
 urgencia.
@@ -245,8 +250,7 @@ Un commit hace una cosa. No se mezcla código de producción con documentación.
 ### 6.4 Versiones y entregas
 
 - Semantic Versioning (`MAJOR.MINOR.PATCH`). En desarrollo se usa `-SNAPSHOT`.
-- **La release lleva solo código.** Las pruebas y la documentación teórica llegan a `main` después, mediante
-  un `hotfix` desde `main`.
+- **En este repositorio la release lleva el código y sus pruebas.** En los repositorios de los trabajos teóricos la release lleva solo el código, y las pruebas y la documentación llegan a `main` después, mediante un `hotfix` desde `main`.
 - Cada versión publicada tiene una etiqueta (`v1.0.0`). Se crea sobre el commit de la release, no antes.
 - No se sube a `main` nada que no haya pasado por `develop` y por una PR revisada.
 
@@ -333,6 +337,8 @@ Una iteración está terminada cuando:
 | PR de un hotfix con base `develop` en los repositorios teóricos. | Se mira la rama base antes de crear la PR. |
 | Ocupación sin médicos configurados en el CDU21. | Las propiedades necesarias se documentan en la wiki y en `DECISIONS.md`. |
 | Archivos duplicados `* 2.java` por trabajar en una carpeta de iCloud. | El repositorio se clona **fuera de iCloud Drive** y los duplicados no se suben. |
+| El cliente usaba clases internas del servidor (`AutenticacionServiceImpl` en el inicio de sesión). | Módulo `comun` y comunicación solo por HTTP (apartado 2). |
+| Ramas creadas desde la web de GitHub (`SheilaCS-patch-8`). | Apartado 6.1: los cambios se hacen en ramas con nombre de tipo y PR. |
 
 ## 10. Mantenimiento de este documento
 
@@ -342,3 +348,4 @@ Una iteración está terminada cuando:
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 1.0 | 07/12/2026 | Primera versión: convenciones de las iteraciones 1 a 22, flujo de ramas y guía para el uso de la IA. |
+| 1.1 | 09/12/2026 | Módulo `comun`, puerto 8101, regla de no usar clases del servidor en el cliente, JaCoCo, ramas desde la web y la release de este repositorio con sus pruebas. |
