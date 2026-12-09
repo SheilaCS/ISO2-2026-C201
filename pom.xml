@@ -18,6 +18,7 @@
     </distributionManagement>
 
     <modules>
+        <module>comun</module>
         <module>servidor</module>
         <module>cliente</module>
     </modules>
