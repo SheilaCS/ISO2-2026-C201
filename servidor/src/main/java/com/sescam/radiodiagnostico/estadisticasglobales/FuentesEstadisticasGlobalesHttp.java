@@ -133,9 +133,14 @@ public class FuentesEstadisticasGlobalesHttp
 
         if (medicos == null || medicos.isBlank()) {
 
-            throw new IllegalStateException(
-                    "No se han configurado los médicos "
-                    + "para el informe de ocupación");
+            // Sin médicos configurados el informe sigue siendo válido:
+            // la ocupación se indica como no calculada.
+            return new Ocupacion(
+                    0,
+                    0,
+                    0.0,
+                    "SIN_MEDICOS_CONFIGURADOS",
+                    "NO_CALCULADA (use -Destadisticasglobales.medicos=1,2)");
         }
 
         String respuesta = consultar(
