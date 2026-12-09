@@ -288,25 +288,39 @@ class FuentesEstadisticasGlobalesHttpTest {
     }
 
     @Test
-    @DisplayName("Ocupacion Sin Medicos")
+    @DisplayName("Ocupacion Sin Medicos: no se calcula y no falla")
     void ocupacionSinMedicos() {
 
         var fuente = crearFuentes("");
 
-        assertThrows(IllegalStateException.class,
-                () -> fuente.obtenerOcupacion(
-                        AUTORIZACION, DESDE, HASTA));
+        var resultado = fuente.obtenerOcupacion(
+                AUTORIZACION, DESDE, HASTA);
+
+        assertAll(
+            () -> assertEquals(0, resultado.totalHorarios()),
+            () -> assertEquals(0, resultado.totalOcupados()),
+            () -> assertEquals(0.0, resultado.porcentaje(), 0.001),
+            () -> assertEquals("SIN_MEDICOS_CONFIGURADOS",
+                    resultado.alcance())
+        );
     }
 
     @Test
-    @DisplayName("Ocupacion Medicos Nulos")
+    @DisplayName("Ocupacion Medicos Nulos: no se calcula y no falla")
     void ocupacionMedicosNulos() {
 
         var fuente = crearFuentes(null);
 
-        assertThrows(IllegalStateException.class,
-                () -> fuente.obtenerOcupacion(
-                        AUTORIZACION, DESDE, HASTA));
+        var resultado = fuente.obtenerOcupacion(
+                AUTORIZACION, DESDE, HASTA);
+
+        assertAll(
+            () -> assertEquals(0, resultado.totalHorarios()),
+            () -> assertEquals(0, resultado.totalOcupados()),
+            () -> assertEquals(0.0, resultado.porcentaje(), 0.001),
+            () -> assertEquals("SIN_MEDICOS_CONFIGURADOS",
+                    resultado.alcance())
+        );
     }
 
     @Test
