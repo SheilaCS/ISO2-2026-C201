@@ -42,6 +42,9 @@ public class RealizacionServiceImpl implements IRealizacionService {
         if (!proveedor.correspondeCitaASolicitud(idCita, idSolicitud)) {
             throw new IllegalArgumentException("La cita indicada no corresponde a la solicitud.");
         }
+        if (proveedor.citaCancelada(idCita)) {
+            throw new IllegalStateException("La cita indicada esta cancelada y no se puede registrar como realizada.");
+        }
         if (realizacionesPorCita.containsKey(idCita)) {
             throw new IllegalStateException("Ya existe una realizacion registrada para esa cita.");
         }

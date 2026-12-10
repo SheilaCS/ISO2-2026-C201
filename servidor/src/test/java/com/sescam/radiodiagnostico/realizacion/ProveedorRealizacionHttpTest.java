@@ -1,14 +1,17 @@
 package com.sescam.radiodiagnostico.realizacion;
 
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.sun.net.httpserver.HttpServer;
 
 @DisplayName("Proveedor HTTP de realizacion (CDU7)")
 class ProveedorRealizacionHttpTest {
@@ -36,6 +39,10 @@ class ProveedorRealizacionHttpTest {
             } else if (query != null && query.contains("id=50")) {
                 codigo = 200;
                 respuesta = "No existe la cita";
+            } else if (query != null && query.contains("id=30")) {
+                codigo = 200;
+                respuesta = "ID cita: 30\nID solicitud: 3\nID paciente: 1\n"
+                        + "Fecha: 2026-12-10\nHora: 10:00\nEstado: CANCELADA";
             }
             byte[] body = respuesta.getBytes(StandardCharsets.UTF_8);
             ex.sendResponseHeaders(codigo, body.length);
@@ -55,7 +62,13 @@ class ProveedorRealizacionHttpTest {
                 () -> assertTrue(proveedor.correspondeCitaASolicitud(10, 2)),
                 () -> assertFalse(proveedor.correspondeCitaASolicitud(10, 99)),
                 () -> assertFalse(proveedor.correspondeCitaASolicitud(99, 2)),
-                () -> assertFalse(proveedor.correspondeCitaASolicitud(0, 2))
+                () -> assertFalse(proveedor.correspondeCitaASolicitud(0, 2)),
+                () -> assertTrue(proveedor.existeCita(30)),
+                () -> assertTrue(proveedor.correspondeCitaASolicitud(30, 3)),
+                () -> assertTrue(proveedor.citaCancelada(30)),
+                () -> assertFalse(proveedor.citaCancelada(10)),
+                () -> assertFalse(proveedor.citaCancelada(99)),
+                () -> assertFalse(proveedor.citaCancelada(0))
         );
     }
 
@@ -66,7 +79,8 @@ class ProveedorRealizacionHttpTest {
 
         assertAll(
                 () -> assertThrows(IllegalStateException.class, () -> proveedor.existeCita(10)),
-                () -> assertThrows(IllegalStateException.class, () -> proveedor.correspondeCitaASolicitud(10, 2))
+                () -> assertThrows(IllegalStateException.class, () -> proveedor.correspondeCitaASolicitud(10, 2)),
+                () -> assertThrows(IllegalStateException.class, () -> proveedor.citaCancelada(10))
         );
     }
 }

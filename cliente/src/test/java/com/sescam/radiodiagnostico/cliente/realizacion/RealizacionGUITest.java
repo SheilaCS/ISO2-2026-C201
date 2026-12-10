@@ -157,6 +157,22 @@ class RealizacionGUITest {
         assertFalse(errores.isEmpty());
     }
 
+    @Test
+    @DisplayName("El metodo main abre la pantalla de realizacion")
+    void mainAbreLaPantalla() throws Exception {
+        RealizacionGUI.main(new String[] {});
+        SwingUtilities.invokeAndWait(() -> { });
+
+        boolean encontrada = false;
+        for (java.awt.Frame frame : java.awt.Frame.getFrames()) {
+            if (frame instanceof RealizacionGUI ventana && ventana.isVisible()) {
+                encontrada = true;
+                SwingUtilities.invokeAndWait(ventana::dispose);
+            }
+        }
+        assertTrue(encontrada, "main debe abrir la pantalla de realizacion");
+    }
+
     private void setCampo(String nombre, String valor) throws Exception {
         Field f = RealizacionGUI.class.getDeclaredField(nombre);
         f.setAccessible(true);
