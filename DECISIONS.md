@@ -284,6 +284,12 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** 117 pruebas: 54 del servidor y 63 del cliente. La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas.
 
+### Uso de la inteligencia artificial
+
+**Decisión:**  se utilizó como apoyo para preparar las propuestas del código del servidor y del cliente del CDU3 y de sus pruebas. Sheila y Celia revisaron el código, ejecutaron `mvn clean verify` y comprobaron el funcionamiento antes de integrarlo.
+
+
+
 ### Trazabilidad
 
 - [PR #45 — Integración de CDU3](https://github.com/SheilaCS/ISO2-2026-C201/pull/45).
@@ -514,6 +520,10 @@ Los horarios se guardan en memoria.
 
 **Resultado:** La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas.
 
+### Uso de la inteligencia artificial
+
+**Decisión:**  se utilizó como apoyo para preparar las propuestas del código y de las pruebas del CDU6 (gestión de agendas). Sheila y Celia revisaron el código, ejecutaron `mvn clean verify` y comprobaron el funcionamiento antes de integrarlo.
+
 ### Trazabilidad
 
 - [PR #46 — Integración de CDU6](https://github.com/SheilaCS/ISO2-2026-C201/pull/46).
@@ -715,6 +725,10 @@ Para funcionar, necesita que el servidor de citas esté disponible en el puerto 
 **Decisión:** mantener las pruebas en `src/test/java` de cada módulo, con clases de equivalencia, valores límite y conjetura de errores. La tabla de casos está en la wiki, página "Iteración 9", apartado "Pruebas".
 
 **Resultado:** La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas.
+
+### Uso de la Inteligencia Artificial
+**Decisión:** la propuesta del código rehecho del servidor y del cliente se generó con un asistente de IA (Claude). Ayudó a la generación de las pruebas, todo ello controlado por Sheila y Celia, comprobando su correcto funcionamiento. 
+
 
 ### Trazabilidad
 
@@ -919,6 +933,10 @@ Como el servidor de realizaciones solo admite al rol `MEDICO`, `ProveedorHistori
 
 **Resultado:** `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas. La cobertura del paquete `historial` supera el 90 % de líneas.
 
+### Uso de la inteligencia artificial
+
+**Decisión:** Claude se utilizó como apoyo para preparar las propuestas del código y de las pruebas del CDU12 (historial de pruebas), incluidas las de acceso no autorizado. Sheila revisó el código, ejecutó `mvn clean verify` y comprobó el funcionamiento antes de integrarlo.
+
 ### Trazabilidad
 
 - [PR #70 — Integración de CDU12](https://github.com/SheilaCS/ISO2-2026-C201/pull/70).
@@ -1110,6 +1128,10 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas. 
 
+### Uso de la inteligencia artificial
+
+**Decisión:** Claude se utilizó como apoyo para preparar las propuestas del código y de las pruebas del CDU15 (listas de espera y huecos). Celia y Sheila revisaron el código, ejecutaron `mvn clean verify` y comprobaron el funcionamiento antes de integrarlo.
+
 ### Trazabilidad
 
 - [PR #74 — Integración de CDU15](https://github.com/SheilaCS/ISO2-2026-C201/pull/74).
@@ -1300,6 +1322,10 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 **Resultado:** 118 pruebas superadas: 77 del servidor y 41 del cliente.
 
+### Uso de la inteligencia artificial
+
+**Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU16 y CDU10). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales antes de integrarlo. Las pruebas son de Miriam.
+
 ### Trazabilidad
 
 - [Issue #26 — CDU17: Entregar Iteración 17 (RF22)](https://github.com/SheilaCS/ISO2-2026-C201/issues/26).
@@ -1397,6 +1423,10 @@ Antes de la integración se comprobó manualmente el funcionamiento contra los s
 
 La ejecución de `mvn clean verify` termina correctamente, sin fallos, errores ni pruebas omitidas.
 
+### Uso de la Inteligencia Artificial
+
+**Decisión:** Celia y Sheila se apoyaron de Claude y ChatGPT para desarrollar el código del caso de uso 18, así como en la creación de las pruebas, sujetas a los casos de prueba propuestos en la wiki.
+
 ### Trazabilidad
 
 - [Documentación de la iteración 18](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-18).
@@ -1465,6 +1495,7 @@ Corrección del puerto (05/12): el CDU19 se integró con el puerto 8096, que ya 
 **Decisión:** el código y las pruebas del CDU19 se han generado con un asistente de IA (Claude) a partir de las convenciones del CDU14 y el CDU16. El integrante del equipo definió el alcance, creó y revisó cada clase, ejecutó las pruebas paso a paso, hizo la prueba manual y redactó la documentación.
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha realizado o supervisado el equipo.
+
 
 ### Trazabilidad
 
@@ -1800,6 +1831,10 @@ Los porcentajes definitivos de cobertura de los paquetes del cliente y del servi
 Celia ha incorporado el código al proyecto, ejecutado las pruebas, comprobado las peticiones HTTP, verificado el funcionamiento de la interfaz gráfica y revisado los informes de cobertura.
 
 **Justificación:** dejar constancia del uso de herramientas de inteligencia artificial y de las comprobaciones realizadas durante el desarrollo, siguiendo las indicaciones del profesorado.
+
+### Uso de la inteligencia artificial
+
+**Decisión:** mediante el uso de Claude y ChatGPT, se ha generado el código relativo a la iteración 21 basándonos en los diagramas propuestos en la wiki así como el código de las pruebas, siguiendo los casos de uso obtenidos. 
 
 ### Trazabilidad
 
