@@ -226,7 +226,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Uso de la inteligencia artificial
 
-**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas también fueron generadas con Ia, pero Miriam comrpobó que estaban bien implementadas y que el código pasaba los test según las clases de equivalencia y los valores seleccionados.
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
@@ -470,7 +470,7 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 
 ### Uso de la inteligencia artificial
 
-**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. El código de los test también se generó con IA, pero Miriam comprobó que estaban bien, que compilaban y cumplían con los requisitos, clases de equivalencia y valores seleccionados previamente.
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
@@ -677,7 +677,7 @@ El proveedor consulta `/citas/consultar?id=...` en el servidor de citas, cuyo pu
 
 ### Uso de la inteligencia artificial
 
-**Decisión:** la propuesta del código rehecho del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+**Decisión:** la propuesta del código rehecho del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. El código de las pruebas también se generó con IA, pero Miriam comprobó que estaban bien implementadas y verificó que todas funcionaban bien, cumplían los requisitos, clases de equivalencia y valores seleccionados.
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
@@ -880,7 +880,7 @@ Las pruebas de acceso no autorizado comprueban que `MEDICO`, `PACIENTE` y `ADMIN
 
 ### Uso de la inteligencia artificial
 
-**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. Las pruebas son de Miriam.
+**Decisión:** la propuesta del código corregido del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces del CDU1 y del CDU10. Yasmine revisó el código, lo ejecutó contra el servidor real y comprobó los casos de error antes de integrarlo. También se generó el código de as pruebas, Miriam se encargó de verificar que estaban bien implementadas, que coincidían con las clases de equivalencia y valores seleccionados.  
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
@@ -1079,7 +1079,7 @@ Las citas canceladas no cuentan como activas. Si una solicitud tiene varias cita
 
 ### Uso de la inteligencia artificial
 
-**Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU2, CDU3, CDU6, CDU7 y CDU10). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales de solicitudes, citas, realizaciones y agendas antes de integrarlo. Las pruebas son de Miriam.
+**Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU2, CDU3, CDU6, CDU7 y CDU10). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales de solicitudes, citas, realizaciones y agendas antes de integrarlo. Las pruebas fueron revisadas e implementadas por Miriam, se probaron y se redactaron las wikis correspondientes.
 
 **Justificación:** el profesorado pidió indicar qué partes se han hecho con IA y cuáles ha revisado el equipo.
 
@@ -1325,6 +1325,14 @@ La aprobación y la integración de cada cambio se acreditan mediante el histori
 ### Uso de la inteligencia artificial
 
 **Decisión:** la propuesta del código del servidor y del cliente se generó con un asistente de IA (Claude) a partir del enunciado, la página "Requisitos y casos de uso" y las interfaces de los casos de uso de los que depende (CDU1, CDU16 y CDU10). Yasmine revisó el código y lo probó de extremo a extremo contra los servidores reales antes de integrarlo. Las pruebas son de Miriam.
+
+### Uso de la inteligencia artificial
+
+**Fecha:** 10/12/2026
+
+**Decisión:** el código de producción y de las pruebas se han generado con un asistente de IA a partir de las interfaces y las convenciones de las iteraciones anteriores. El integrante del equipo definió el alcance, revisó el código y las reglas de negocio, lo integró en la rama, ejecutó `mvn clean verify` (BUILD SUCCESS) y redactó y revisó la documentación de la wiki.
+
+**Justificación:** el profesorado pidió indicar qué partes se han hecho con IA, cuáles ha realizado o supervisado el equipo y cuánto tiempo se ha ahorrado.
 
 ### Trazabilidad
 
