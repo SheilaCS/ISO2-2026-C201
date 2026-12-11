@@ -24,6 +24,7 @@ public class AgendasHttpClientTest {
     private String metodoRecibido;
     private String datosRecibidos;
     private String tipoContenido;
+    private String autorizacionRecibida;
 
     // Preparar un servidor de prueba antes de cada test
     @BeforeEach
@@ -39,6 +40,9 @@ public class AgendasHttpClientTest {
 
             tipoContenido = exchange.getRequestHeaders()
                     .getFirst("Content-Type");
+
+            autorizacionRecibida = exchange.getRequestHeaders()
+                    .getFirst("Authorization");
 
             datosRecibidos = new String(
                     exchange.getRequestBody().readAllBytes(),
@@ -204,5 +208,64 @@ public class AgendasHttpClientTest {
 
         // Comprobar
         assertNotNull(clienteNormal);
+    }
+
+    // PRUEBAS DE CREDENCIALES
+
+    private static String basic(String texto) {
+        return "Basic " + java.util.Base64.getEncoder().encodeToString(
+                texto.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("No enviar la cabecera Authorization sin credenciales")
+    public void testSinCredenciales() throws Exception {
+
+        cliente.consultarAgenda(1);
+
+        assertNull(autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales al consultar una agenda")
+    public void testCredencialesAlConsultar() throws Exception {
+
+        cliente.setCredenciales("administrativo.demo", "demo");
+
+        cliente.consultarAgenda(1);
+
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en las operaciones POST")
+    public void testCredencialesEnOperaciones() throws Exception {
+
+        cliente.setCredenciales(" administrativo.demo ", "demo");
+
+        cliente.crearHorario(1, "2030-01-01", "09:00", "14:00");
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacionRecibida);
+
+        cliente.modificarHorario(1, "2030-01-02", "09:00", "14:00");
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacionRecibida);
+
+        cliente.eliminarHorario(1);
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacionRecibida);
+    }
+
+    @Test
+    @DisplayName("Dejar de enviar la cabecera si las credenciales son nulas")
+    public void testCredencialesNulas() throws Exception {
+
+        cliente.setCredenciales("administrativo.demo", "demo");
+        cliente.setCredenciales(null, null);
+
+        cliente.consultarAgenda(1);
+
+        assertNull(autorizacionRecibida);
     }
 }

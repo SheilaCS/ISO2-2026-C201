@@ -2,6 +2,7 @@ package com.sescam.radiodiagnostico.solicitudes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -217,5 +218,29 @@ public class SolicitudServiceImplTest {
         assertEquals(
                 Prioridad.URGENTE,
                 solicitud.prioridad());
+    }
+
+    @Test
+    @DisplayName("Listar solo las solicitudes del médico, ordenadas por ID")
+    void testListarPorMedico() {
+        servicio.solicitarPrueba("medico.a", "1", "RM", "I", "J", "URGENTE");
+        servicio.solicitarPrueba("medico.b", "2", "TAC", "I", "J", "ORDINARIO");
+        servicio.solicitarPrueba("medico.a", "3", "ECO", "I", "J", "PREFERENTE");
+
+        List<Solicitud> lista = servicio.listarPorMedico("  medico.a  ");
+
+        assertEquals(2, lista.size());
+        assertEquals(1, lista.get(0).id());
+        assertEquals(3, lista.get(1).id());
+    }
+
+    @Test
+    @DisplayName("Un médico sin solicitudes, vacío o nulo obtiene una lista vacía")
+    void testListarPorMedicoVacio() {
+        servicio.solicitarPrueba("medico.a", "1", "RM", "I", "J", "URGENTE");
+
+        assertTrue(servicio.listarPorMedico("medico.z").isEmpty());
+        assertTrue(servicio.listarPorMedico("   ").isEmpty());
+        assertTrue(servicio.listarPorMedico(null).isEmpty());
     }
 }

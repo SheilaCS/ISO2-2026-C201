@@ -6,6 +6,8 @@ import java.awt.*;
 
 public class GestionMisCitasGUI extends JFrame {
 
+    private JTextField txtUsuario;
+    private JPasswordField txtClave;
     private JTextField txtIdPaciente;
     private JTextField txtIdCita;
     private JTextField txtMotivo;
@@ -30,12 +32,20 @@ public class GestionMisCitasGUI extends JFrame {
         setLocationRelativeTo(null);
 
         // Panel principal con los campos
-        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
+        txtUsuario = new JTextField();
+        txtClave = new JPasswordField();
         txtIdPaciente = new JTextField();
         txtIdCita = new JTextField();
         txtMotivo = new JTextField();
+
+        panel.add(new JLabel("Usuario:"));
+        panel.add(txtUsuario);
+
+        panel.add(new JLabel("Contraseña:"));
+        panel.add(txtClave);
 
         panel.add(new JLabel("ID paciente:"));
         panel.add(txtIdPaciente);
@@ -101,9 +111,17 @@ public class GestionMisCitasGUI extends JFrame {
         }
     }
 
+    // Enviar al servidor el usuario y la contrasena escritos (si los hay)
+    private void prepararCredenciales() {
+        clienteHttp.setCredenciales(
+                txtUsuario.getText(),
+                new String(txtClave.getPassword()));
+    }
+
     // Consultar mis citas
     private void consultarMisCitas() {
         try {
+            prepararCredenciales();
             int idPaciente = leerId(txtIdPaciente.getText());
 
             String respuesta = clienteHttp.consultarMisCitas(idPaciente);
@@ -121,6 +139,7 @@ public class GestionMisCitasGUI extends JFrame {
     // Confirmar cita
     private void confirmarCita() {
         try {
+            prepararCredenciales();
             int idPaciente = leerId(txtIdPaciente.getText());
             int idCita = leerId(txtIdCita.getText());
 
@@ -141,6 +160,7 @@ public class GestionMisCitasGUI extends JFrame {
     // Solicitar cambio de cita
     private void solicitarCambioCita() {
         try {
+            prepararCredenciales();
             int idPaciente = leerId(txtIdPaciente.getText());
             int idCita = leerId(txtIdCita.getText());
 
@@ -163,6 +183,7 @@ public class GestionMisCitasGUI extends JFrame {
     // Cancelar cita
     private void cancelarCita() {
         try {
+            prepararCredenciales();
             int idPaciente = leerId(txtIdPaciente.getText());
             int idCita = leerId(txtIdCita.getText());
 

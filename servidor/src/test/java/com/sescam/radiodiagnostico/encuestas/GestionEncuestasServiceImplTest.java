@@ -2,6 +2,10 @@ package com.sescam.radiodiagnostico.encuestas;
 
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class GestionEncuestasServiceImplTest {
     private GestionEncuestasServiceImpl servicio;
@@ -255,4 +259,28 @@ class GestionEncuestasServiceImplTest {
         assertEquals("Identificadores no validos", resultado.getMensaje());
     }
 
+    @ParameterizedTest(name = "pairwise caso {0}: idCita={1}, puntuacion={2}")
+    @MethodSource("casosPairwiseValidos")
+    @DisplayName("Encuesta: las combinaciones válidas pairwise se registran")
+    void encuestaPairwiseValida(int caso, int idCita, int puntuacion,
+            String comentario) {
+        // Ejecutar
+        var resultado = servicio.responderEncuesta(1, idCita, puntuacion, comentario);
+        // Comprobar
+        assertAll(() -> assertTrue(resultado.isCorrecto()),
+                () -> assertEquals("Encuesta registrada correctamente", resultado.getMensaje()));
+    }
+
+    static Stream<Arguments> casosPairwiseValidos() {
+        return Stream.of(
+                Arguments.of(1, 1, 1, null),
+                Arguments.of(2, 30, 3, ""),
+                Arguments.of(3, 1, 5, "a".repeat(500)),
+                Arguments.of(4, 30, 1, "a".repeat(500)),
+                Arguments.of(5, 30, 5, null),
+                Arguments.of(6, 1, 1, ""),
+                Arguments.of(7, 1, 3, null),
+                Arguments.of(8, 1, 3, "a".repeat(500)),
+                Arguments.of(9, 1, 5, ""));
+    }
 }

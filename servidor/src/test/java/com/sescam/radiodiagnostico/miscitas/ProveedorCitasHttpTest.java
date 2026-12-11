@@ -66,6 +66,7 @@ public class ProveedorCitasHttpTest {
 
         java.net.http.HttpClient.newHttpClient().send(
                 java.net.http.HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                         .uri(java.net.URI.create(urlCitas + "/asignar"))
                         .header("Content-Type",
                                 "application/x-www-form-urlencoded")
@@ -185,6 +186,7 @@ public class ProveedorCitasHttpTest {
         // El administrativo la reprograma (RF13)
         java.net.http.HttpClient.newHttpClient().send(
                 java.net.http.HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                         .uri(java.net.URI.create(
                                 urlCitas + "/reprogramar"))
                         .header("Content-Type",

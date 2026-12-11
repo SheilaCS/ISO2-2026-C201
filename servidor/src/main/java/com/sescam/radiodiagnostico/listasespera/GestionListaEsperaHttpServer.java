@@ -41,6 +41,9 @@ import java.util.StringJoiner;
  * POST /listaespera/retirar    cuerpo solicitud=ID
  * POST /listaespera/asignar    cuerpo solicitud=ID&medico=ID&fecha=F&hora=HH:MM
  *
+ * Mientras no haya un origen real de solicitudes y huecos, se pueden
+ * cargar datos de demostracion arrancando con -Dlistaespera.demo=true.
+ *
  * Las operaciones POST responden 200 con "mensaje=texto" o 409 con
  * "error=texto" si la operacion se rechaza. Otros rechazos: 400 datos
  * incorrectos, 404 ruta, 405 metodo, 500 error interno. Todos los
@@ -53,6 +56,9 @@ public class GestionListaEsperaHttpServer {
     public static HttpServer crearServidor(int puerto) throws IOException {
         ProveedorListaEsperaEnMemoria proveedor =
                 new ProveedorListaEsperaEnMemoria();
+        if (Boolean.getBoolean("listaespera.demo")) {
+            proveedor.cargarDatosDemo();
+        }
         return crearServidor(
                 puerto,
                 new ListaEsperaServiceImpl(proveedor, proveedor,
@@ -85,61 +91,90 @@ public class GestionListaEsperaHttpServer {
     }
 
     private static void atender(
-            HttpExchange peticion,
-            IListaEsperaService servicio,
-            IAutenticacionService autenticacion) throws IOException {
+        HttpExchange peticion,
+        IListaEsperaService servicio,
+        IAutenticacionService autenticacion) throws IOException {
 
         Sesion sesion = autenticar(peticion, autenticacion).orElse(null);
 
         if (sesion == null) {
-            peticion.getResponseHeaders().set("WWW-Authenticate",
+
+            peticion.getResponseHeaders().set(
+                    "WWW-Authenticate",
                     "Basic realm=\"listaespera\", charset=\"UTF-8\"");
-            responderError(peticion, 401, "Credenciales incorrectas.");
+
+            responderError(peticion, 401,
+                    "Credenciales incorrectas.");
+
             return;
         }
 
-        if (sesion.rol() != Rol.ADMINISTRATIVO) {
+        // IT21: permitir al administrador consultar
+        // la lista de espera, pero no modificarla.
+        boolean consultaAdministrador =
+                sesion.rol() == Rol.ADMINISTRADOR
+                && peticion.getRequestMethod().equals("GET")
+                && peticion.getRequestURI().getPath()
+                        .equals("/listaespera");
+
+        if (sesion.rol() != Rol.ADMINISTRATIVO
+                && !consultaAdministrador) {
+
             responderError(peticion, 403,
                     "Solo el personal administrativo puede gestionar "
                     + "la lista de espera.");
+
             return;
         }
 
         switch (peticion.getRequestURI().getPath()) {
+
             case "/listaespera" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     listaEspera(peticion, servicio);
                 }
             }
+
             case "/listaespera/huecos" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     huecos(peticion, servicio);
                 }
             }
+
             case "/listaespera/propuesta" -> {
+
                 if (exigirMetodo(peticion, "GET")) {
                     propuesta(peticion, servicio);
                 }
             }
+
             case "/listaespera/prioridad" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     cambiarPrioridad(peticion, servicio);
                 }
             }
+
             case "/listaespera/retirar" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     retirar(peticion, servicio);
                 }
             }
+
             case "/listaespera/asignar" -> {
+
                 if (exigirMetodo(peticion, "POST")) {
                     asignar(peticion, servicio);
                 }
             }
-            default -> responderError(peticion, 404, "Ruta no encontrada.");
+
+            default -> responderError(
+                    peticion, 404, "Ruta no encontrada.");
         }
     }
-
     // ------------------------------------
     // OPERACIONES
     // ------------------------------------

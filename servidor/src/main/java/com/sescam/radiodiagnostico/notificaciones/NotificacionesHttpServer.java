@@ -31,20 +31,20 @@ public class NotificacionesHttpServer {
     public static HttpServer crearServidor(int puerto) throws IOException {
         return crearServidor(
                 puerto,
-                new NotificacionesService(),
+                new NotificacionesServiceImpl(),
                 new AutenticacionServiceImpl(), new IntegracionNotificaciones());
     }
 
     public static HttpServer crearServidor(
             int puerto,
-            NotificacionesService servicio,
+            INotificacionesService servicio,
             IAutenticacionService autenticacion) throws IOException {
 
         return crearServidor(puerto, servicio, autenticacion, null);
     }
 
     public static HttpServer crearServidor(
-            int puerto, NotificacionesService servicio,
+            int puerto, INotificacionesService servicio,
             IAutenticacionService autenticacion,
             IntegracionNotificaciones integracion) throws IOException {
 
@@ -122,7 +122,7 @@ public class NotificacionesHttpServer {
 
     private static void atender(
             HttpExchange peticion,
-            NotificacionesService servicio,
+            INotificacionesService servicio,
             String usuario) throws IOException {
 
         String ruta = peticion.getRequestURI().getPath();

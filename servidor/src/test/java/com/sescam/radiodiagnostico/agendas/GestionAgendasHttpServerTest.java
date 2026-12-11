@@ -70,6 +70,7 @@ public class GestionAgendasHttpServerTest {
             throws Exception {
 
         HttpRequest.Builder peticion = HttpRequest.newBuilder()
+                .header("Authorization", com.sescam.radiodiagnostico.autenticacion.CredencialesServicio.cabecera())
                 .uri(URI.create(urlBase + ruta));
 
         if (metodo.equals("POST")) {

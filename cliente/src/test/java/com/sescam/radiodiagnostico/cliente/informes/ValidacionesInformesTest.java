@@ -79,4 +79,12 @@ class ValidacionesInformesTest {
                 ValidacionesInformes.validarImagenes(
                         "img1,,img3"));
     }
+
+    @Test
+void validarTextoEspacios() {
+
+    assertFalse(
+            ValidacionesInformes.validarTexto(
+                    "   "));
+}
 }

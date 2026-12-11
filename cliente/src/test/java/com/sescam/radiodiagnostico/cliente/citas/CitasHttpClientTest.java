@@ -25,6 +25,7 @@ public class CitasHttpClientTest {
     private AtomicReference<String> metodo;
     private AtomicReference<String> ruta;
     private AtomicReference<String> datos;
+    private AtomicReference<String> autorizacion;
 
     // Preparar el servidor simulado
     @BeforeEach
@@ -33,6 +34,7 @@ public class CitasHttpClientTest {
         metodo = new AtomicReference<>();
         ruta = new AtomicReference<>();
         datos = new AtomicReference<>();
+        autorizacion = new AtomicReference<>();
 
         // Crear un servidor en un puerto libre
         servidor = HttpServer.create(
@@ -43,6 +45,9 @@ public class CitasHttpClientTest {
             metodo.set(exchange.getRequestMethod());
 
             ruta.set(exchange.getRequestURI().getRawPath());
+
+            autorizacion.set(exchange.getRequestHeaders()
+                    .getFirst("Authorization"));
 
             datos.set(new String(
                     exchange.getRequestBody().readAllBytes(),
@@ -195,5 +200,64 @@ public class CitasHttpClientTest {
 
         // Comprobar
         assertNotNull(cliente);
+    }
+
+    // PRUEBAS DE CREDENCIALES
+
+    private static String basic(String texto) {
+        return "Basic " + java.util.Base64.getEncoder().encodeToString(
+                texto.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("No enviar la cabecera Authorization sin credenciales")
+    public void testSinCredenciales() throws Exception {
+
+        clienteHttp.consultarCita(1);
+
+        assertNull(autorizacion.get());
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales al consultar una cita")
+    public void testCredencialesAlConsultar() throws Exception {
+
+        clienteHttp.setCredenciales("administrativo.demo", "demo");
+
+        clienteHttp.consultarCita(1);
+
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacion.get());
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en las operaciones POST")
+    public void testCredencialesEnOperaciones() throws Exception {
+
+        clienteHttp.setCredenciales(" administrativo.demo ", "demo");
+
+        clienteHttp.asignarCita(1, 1, "2030-01-01", "10:00");
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacion.get());
+
+        clienteHttp.reprogramarCita(1, "2030-01-02", "11:00");
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacion.get());
+
+        clienteHttp.cancelarCita(1);
+        assertEquals(basic("administrativo.demo:demo"),
+                autorizacion.get());
+    }
+
+    @Test
+    @DisplayName("Dejar de enviar la cabecera si las credenciales son nulas")
+    public void testCredencialesNulas() throws Exception {
+
+        clienteHttp.setCredenciales("administrativo.demo", "demo");
+        clienteHttp.setCredenciales(null, null);
+
+        clienteHttp.consultarCita(1);
+
+        assertNull(autorizacion.get());
     }
 }

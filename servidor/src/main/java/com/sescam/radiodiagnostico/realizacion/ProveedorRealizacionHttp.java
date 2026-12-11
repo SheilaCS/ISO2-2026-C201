@@ -9,10 +9,14 @@ import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.sescam.radiodiagnostico.autenticacion.CredencialesServicio;
+
 public class ProveedorRealizacionHttp implements IRealizacionProveedor {
 
     private static final Pattern PATRON_SOLICITUD =
             Pattern.compile("(?i)(?:idSolicitud|solicitud)\\s*[:=]?\\s*(\\d+)");
+    private static final Pattern PATRON_CANCELADA =
+            Pattern.compile("(?i)estado\\s*[:=]?\\s*cancelada\\b");
 
     private final String urlBaseCitas;
     private final HttpClient httpClient;
@@ -49,6 +53,12 @@ public class ProveedorRealizacionHttp implements IRealizacionProveedor {
         return false;
     }
 
+    @Override
+    public boolean citaCancelada(int idCita) {
+        String cuerpo = consultarCita(idCita);
+        return cuerpo != null && PATRON_CANCELADA.matcher(cuerpo).find();
+    }
+
     private String consultarCita(int idCita) {
         if (idCita <= 0) {
             return null;
@@ -57,6 +67,8 @@ public class ProveedorRealizacionHttp implements IRealizacionProveedor {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(urlBaseCitas + "?id=" + idCita))
                     .timeout(Duration.ofSeconds(3))
+                    .header("Authorization",
+                            CredencialesServicio.cabecera())
                     .GET()
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

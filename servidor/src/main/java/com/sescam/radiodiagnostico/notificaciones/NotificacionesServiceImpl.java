@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-public class NotificacionesService {
+public class NotificacionesServiceImpl implements INotificacionesService {
 
     private static final Set<String> TIPOS =
             Set.of("CITA", "RECORDATORIO", "PREPARACION", "INFORME");
@@ -22,14 +22,15 @@ public class NotificacionesService {
     private final Map<String, UUID> eventos = new HashMap<>();
     private final Clock reloj;
 
-    public NotificacionesService() {
+    public NotificacionesServiceImpl() {
         this(Clock.systemDefaultZone());
     }
 
-    public NotificacionesService(Clock reloj) {
+    public NotificacionesServiceImpl(Clock reloj) {
         this.reloj = Objects.requireNonNull(reloj);
     }
 
+    @Override 
     public synchronized Notificacion publicar(
             String claveEvento,
             String destinatario,
@@ -75,6 +76,7 @@ public class NotificacionesService {
         return aviso;
     }
 
+    @Override 
     public synchronized List<Notificacion> consultar(
             String destinatario) {
 
@@ -92,6 +94,7 @@ public class NotificacionesService {
                 .toList();
     }
 
+    @Override 
     public synchronized Optional<Notificacion> marcarLeida(
             UUID id, String destinatario) {
 
@@ -117,6 +120,7 @@ public class NotificacionesService {
      * Actualiza únicamente los avisos generados por la integración.
      * Primero valida la lista completa y después modifica la memoria.
      */
+    @Override  
     public synchronized void sincronizar(
             String usuario,
             List<IntegracionNotificaciones.Aviso> avisos) {

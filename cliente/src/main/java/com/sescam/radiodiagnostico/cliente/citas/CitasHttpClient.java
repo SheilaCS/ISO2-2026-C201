@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 /**
  * CLIENTE HTTP - Iteracion 3 (RF13).
@@ -19,6 +20,10 @@ public class CitasHttpClient {
     private final String url;
 
     private final HttpClient cliente = HttpClient.newHttpClient();
+
+    // Credenciales del usuario que ha iniciado sesion
+    private String usuario = "";
+    private String clave = "";
 
     /**
      * Constructor utilizado por la aplicacion.
@@ -35,15 +40,35 @@ public class CitasHttpClient {
         this.url = url;
     }
 
+    // Indicar el usuario y la contrasena que se envian al servidor
+    public void setCredenciales(String usuario, String clave) {
+        this.usuario = usuario == null ? "" : usuario.strip();
+        this.clave = clave == null ? "" : clave;
+    }
+
+    // Anadir la cabecera Authorization si hay credenciales
+    private HttpRequest.Builder conCredenciales(
+            HttpRequest.Builder peticion) {
+
+        if (!usuario.isEmpty()) {
+            String token = Base64.getEncoder().encodeToString(
+                    (usuario + ":" + clave)
+                            .getBytes(StandardCharsets.UTF_8));
+            peticion.header("Authorization", "Basic " + token);
+        }
+
+        return peticion;
+    }
+
     /**
      * Consultar una cita.
      */
     public String consultarCita(int idCita)
             throws IOException, InterruptedException {
 
-        HttpRequest peticion = HttpRequest.newBuilder()
+        HttpRequest peticion = conCredenciales(HttpRequest.newBuilder()
             .uri(URI.create(url + "/consultar?id=" + idCita))
-            .GET()
+            .GET())
             .build();
 
         HttpResponse<String> respuesta = cliente.send(
@@ -98,13 +123,13 @@ public class CitasHttpClient {
     private String enviarPost(String ruta, String datos)
             throws IOException, InterruptedException {
 
-        HttpRequest peticion = HttpRequest.newBuilder()
+        HttpRequest peticion = conCredenciales(HttpRequest.newBuilder()
             .uri(URI.create(url + ruta))
             .header(
                 "Content-Type",
                 "application/x-www-form-urlencoded"
             )
-            .POST(HttpRequest.BodyPublishers.ofString(datos))
+            .POST(HttpRequest.BodyPublishers.ofString(datos)))
             .build();
 
         HttpResponse<String> respuesta = cliente.send(

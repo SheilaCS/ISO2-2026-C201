@@ -1,11 +1,21 @@
 package com.sescam.radiodiagnostico.notificaciones;
 
-import static org.junit.jupiter.api.Assertions.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
 
-import java.time.*;
-import java.util.*;
-
-import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -21,11 +31,11 @@ class NotificacionesServiceTest {
     private static final LocalDateTime AHORA =
             LocalDateTime.now(RELOJ);
 
-    private NotificacionesService servicio;
+    private INotificacionesService servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new NotificacionesService(RELOJ);
+        servicio = new NotificacionesServiceImpl(RELOJ);
     }
 
     @ParameterizedTest

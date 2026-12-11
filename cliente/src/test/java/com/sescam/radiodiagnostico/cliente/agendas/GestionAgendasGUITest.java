@@ -39,6 +39,15 @@ public class GestionAgendasGUITest {
 
         String operacion;
         boolean errorConexion = false;
+        String usuarioRecibido;
+        String claveRecibida;
+
+        @Override
+        public void setCredenciales(String usuario, String clave) {
+
+            usuarioRecibido = usuario;
+            claveRecibida = clave;
+        }
 
         private String responder(String nombre) throws IOException {
 
@@ -303,6 +312,51 @@ public class GestionAgendasGUITest {
 
         assertEquals("eliminar", cliente.operacion);
         assertEquals("Operacion correcta", obtenerResultado());
+    }
+
+    // ------------------------------------
+    // PRUEBAS DE CREDENCIALES
+    // ------------------------------------
+
+    @Test
+    @DisplayName("Enviar al cliente el usuario y la contrasena escritos")
+    public void testEnviarCredenciales() throws Exception {
+
+        cambiarCampo("txtUsuario", "administrativo.demo");
+        cambiarCampo("txtClave", "demo");
+        cambiarCampo("txtIdMedico", "1");
+
+        pulsar("Consultar agenda");
+
+        assertEquals("administrativo.demo", cliente.usuarioRecibido);
+        assertEquals("demo", cliente.claveRecibida);
+        assertEquals("consultar", cliente.operacion);
+    }
+
+    @Test
+    @DisplayName("Enviar las credenciales en todas las operaciones")
+    public void testCredencialesEnTodasLasOperaciones()
+            throws Exception {
+
+        cambiarCampo("txtUsuario", "administrativo.demo");
+        cambiarCampo("txtClave", "demo");
+        cambiarCampo("txtIdMedico", "1");
+        cambiarCampo("txtIdHorario", "1");
+        cambiarCampo("txtFecha", "2030-01-01");
+        cambiarCampo("txtInicio", "09:00");
+        cambiarCampo("txtFin", "14:00");
+
+        for (String boton : new String[] {"Crear horario",
+                "Modificar horario", "Eliminar horario"}) {
+
+            cliente.usuarioRecibido = null;
+            cliente.claveRecibida = null;
+
+            pulsar(boton);
+
+            assertEquals("administrativo.demo", cliente.usuarioRecibido);
+            assertEquals("demo", cliente.claveRecibida);
+        }
     }
 
     // ------------------------------------

@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -596,6 +600,59 @@ public class GestionAgendasServiceTest {
 
         boolean resultado = servicio.eliminarHorario(99);
 
+        assertFalse(resultado);
+    }
+
+    // -----------------------------------------
+    // PAIRWISE (ITERACION 6) - CREAR HORARIO
+    // -----------------------------------------
+
+    @ParameterizedTest(name = "pairwise caso {0}: medico={1}, hoy={2}, {3}-{4}, contiguo={5}")
+    @MethodSource("casosPairwiseCrearValidos")
+    @DisplayName("Crear horario: las combinaciones válidas pairwise se crean")
+    public void testCrearHorarioPairwiseValido(int caso, int idMedico,
+            boolean hoy, LocalTime inicio, LocalTime fin, boolean contiguo) {
+
+        // Preparar
+        LocalDate fecha = hoy
+                ? LocalDate.now() : LocalDate.now().plusDays(1);
+        if (contiguo) {
+            assertTrue(servicio.crearHorario(idMedico, fecha,
+                    inicio.minusHours(1), inicio));
+        }
+
+        // Ejecutar
+        boolean resultado = servicio.crearHorario(
+                idMedico, fecha, inicio, fin);
+
+        // Comprobar
+        assertTrue(resultado);
+    }
+
+    static Stream<Arguments> casosPairwiseCrearValidos() {
+        LocalTime ocho = LocalTime.of(8, 0);
+        return Stream.of(
+                Arguments.of(1, 1, false, ocho, LocalTime.of(8, 1), true),
+                Arguments.of(2, 7, true, ocho, LocalTime.of(9, 0), true),
+                Arguments.of(3, 7, false, ocho, LocalTime.of(8, 1), false),
+                Arguments.of(4, 1, true, ocho, LocalTime.of(8, 1), false),
+                Arguments.of(5, 1, false, ocho, LocalTime.of(9, 0), false));
+    }
+
+    @Test
+    @DisplayName("No permitir un horario que se solapa un solo minuto (valor limite)")
+    public void testHorarioSolapadoUnMinuto() {
+        // Preparar: 07:00-08:01
+        servicio.crearHorario(
+                1, fechaFutura,
+                LocalTime.of(7, 0), LocalTime.of(8, 1));
+
+        // Ejecutar: 08:00-09:00 se solapa de 08:00 a 08:01
+        boolean resultado = servicio.crearHorario(
+                1, fechaFutura,
+                LocalTime.of(8, 0), LocalTime.of(9, 0));
+
+        // Comprobar
         assertFalse(resultado);
     }
 }
