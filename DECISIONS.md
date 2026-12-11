@@ -2063,7 +2063,7 @@ La revisión y la integración del código quedan acreditadas mediante el histor
 
 ### Pruebas
 
-Se añadieron 7 pruebas para `AutenticacionHttpHandler` y 5 para `ServicioAutenticacionHttp`. `mvn clean verify` termina con `BUILD SUCCESS`: 1411 pruebas en el servidor y 957 en el cliente, sin fallos.
+Se añadieron 7 pruebas para `AutenticacionHttpHandler` y 5 para `ServicioAutenticacionHttp`. `mvn clean verify` termina con `BUILD SUCCESS`: 1489 pruebas en el servidor y 958 en el cliente, sin fallos.
 
 ### Uso de IA y comprobación realizada
 
@@ -2074,3 +2074,23 @@ Hemos utilizado IA para proponer la estructura del módulo, el código del endpo
 - **Rama:** `bugfix/modulo-comun`.
 - [PR #128 — Crear módulo comun y login por HTTP](https://github.com/SheilaCS/ISO2-2026-C201/pull/128).
 - [Wiki de la iteración 1](https://github.com/SheilaCS/ISO2-2026-C201/wiki/Iteraci%C3%B3n-01).
+
+
+## Liberación v1.1.0
+
+### Cierre del sistema en una sola versión
+
+**Fecha:** 11/12/2026
+
+**Contexto:** el plan inicial preveía tres versiones (1.0.0, 1.1.0 y 1.2.0), pero el proyecto se entrega el 15/12/2026 y no había margen para una tercera liberación.
+
+**Decisión:** agrupar en la v1.1.0 todos los casos de uso que no estaban en la v1.0.0 (CDU16, CDU17 y CDU19 a CDU22), el módulo `comun` y las correcciones posteriores a la v1.0.0. La v1.2.0, prevista para el 24/12/2026, no se libera.
+
+**Resultado:** el POM padre se libera como 1.1.0 y los módulos `comun`, `servidor` y `cliente` como 1.21.0. La etiqueta `v1.1.0` se crea sobre el commit de fusión de la PR #141, y la GitHub Release incluye `comun-1.21.0.jar`, `servidor-1.21.0.jar` y `cliente-1.21.0.jar`. Después de liberar, `main` se fusionó en `develop` (PR #142) y `develop` pasó a 1.1.1-SNAPSHOT (módulos 1.21.1-SNAPSHOT). `mvn clean verify` termina con `BUILD SUCCESS`: 1438 pruebas en el servidor y 958 en el cliente, sin fallos.
+
+**Justificación:** cumplir el plazo de entrega con el sistema completo, siguiendo el mismo proceso que la v1.0.0.
+
+### Trazabilidad
+
+- [Release v1.1.0](https://github.com/SheilaCS/ISO2-2026-C201/releases/tag/v1.1.0).
+- [PR #141 — Liberación de la v1.1.0](https://github.com/SheilaCS/ISO2-2026-C201/pull/141) y [PR #142 — `main` en `develop`](https://github.com/SheilaCS/ISO2-2026-C201/pull/142).
