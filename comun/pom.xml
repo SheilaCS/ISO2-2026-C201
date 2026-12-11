@@ -4,8 +4,8 @@
 <parent>
 <groupId>es.uclm.esi.iso2</groupId>
 <artifactId>radiodiagnostico</artifactId>
-<version>1.1.0</version>
+<version>1.1.1-SNAPSHOT</version>
 </parent>
 <artifactId>comun</artifactId>
-<version>1.21.0</version>
+<version>1.21.1-SNAPSHOT</version>
 </project>
